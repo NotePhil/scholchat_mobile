@@ -4,7 +4,7 @@ import { useNavigation } from '@react-navigation/native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { FontAwesome5 } from '@expo/vector-icons';
 import { EmptyState, LoadingSpinner } from '../../components/ui';
-import { spacing, typography, useThemeColors } from '../../styles/theme';
+import { spacing, typography, useThemeColors, shadow } from '../../styles/theme';
 import { notificationService } from '../../services/api';
 import { useNotificationsStore, NotificationItem } from '../../store/useNotificationsStore';
 import { useAuthStore } from '../../store/useAuthStore';
@@ -132,12 +132,12 @@ const NotificationsScreen = () => {
   return (
     <View style={[styles.container, { paddingTop: insets.top }]}>
       <View style={styles.header}>
-        <TouchableOpacity onPress={() => navigation.goBack()} style={styles.iconButton} accessibilityLabel={t('common.back')}>
+        <TouchableOpacity hitSlop={10} onPress={() => navigation.goBack()} style={styles.iconButton} accessibilityLabel={t('common.back')}>
           <FontAwesome5 name="arrow-left" size={18} color={colors.text} />
         </TouchableOpacity>
         <Text style={styles.headerTitle}>{t('notifications.title')}</Text>
         <HelpButton target={getHelpTarget(role, 'notifications')} style={{ marginRight: spacing.xs }} />
-        <TouchableOpacity
+        <TouchableOpacity hitSlop={10}
           onPress={handleClearAll}
           style={[styles.iconButton, items.length === 0 && styles.disabled]}
           disabled={items.length === 0}
@@ -283,6 +283,7 @@ const createStyles = (colors: ReturnType<typeof useThemeColors>, isDark: boolean
       marginBottom: spacing.sm,
       borderLeftWidth: 3,
       borderLeftColor: 'transparent',
+      ...shadow.card,
     },
     cardUnread: {
       backgroundColor: isDark ? colors.surfaceElevated : colors.primaryLight,

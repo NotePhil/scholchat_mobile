@@ -14,7 +14,7 @@ import { useNotificationsStore } from '../../store/useNotificationsStore';
 import { useThemeStore } from '../../store/useThemeStore';
 import { useNotificationsRealtime } from '../../hooks/useNotificationsRealtime';
 import { ProfessorDocKey } from '../../hooks/useProfessorDocumentsUpload';
-import { radius, spacing, typography, useThemeColors } from '../../styles/theme';
+import { radius, spacing, typography, useThemeColors, shadow } from '../../styles/theme';
 import { confirmLogout } from '../../utils/confirmLogout';
 import { ProfessorVerificationStatus } from '../../types';
 import { translate, useT } from '../../i18n';
@@ -190,7 +190,7 @@ const ProfessorVerificationStatusScreen = ({ onLogout }: ProfessorVerificationSt
               <Text style={[styles.roleSwitchText, { color: colors.primary }]}>{t('header.profile')}</Text>
             </TouchableOpacity>
           ) : null}
-          <TouchableOpacity
+          <TouchableOpacity hitSlop={10}
             style={styles.iconButton}
             onPress={toggleThemeMode}
             accessibilityRole="button"
@@ -198,7 +198,7 @@ const ProfessorVerificationStatusScreen = ({ onLogout }: ProfessorVerificationSt
           >
             <FontAwesome5 name={themeMode === 'dark' ? 'sun' : 'moon'} size={14} color={themeMode === 'dark' ? colors.warning : colors.primary} />
           </TouchableOpacity>
-          <TouchableOpacity
+          <TouchableOpacity hitSlop={10}
             style={styles.iconButton}
             onPress={() => confirmLogout(onLogout)}
             accessibilityRole="button"
@@ -365,6 +365,7 @@ const createStyles = (colors: ReturnType<typeof useThemeColors>) =>
       borderWidth: 1,
       borderColor: colors.border,
       padding: spacing.lg,
+      ...shadow.card,
     },
     statusIcon: { width: 64, height: 64, borderRadius: 32, alignItems: 'center', justifyContent: 'center', alignSelf: 'center' },
     statusPill: { alignSelf: 'center', marginTop: spacing.sm, paddingHorizontal: 10, paddingVertical: 3, borderRadius: radius.full },

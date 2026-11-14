@@ -33,6 +33,10 @@ export interface Conversation {
   type: ConversationType;
   titre?: string | null;
   classeId?: string | null;
+  /** Name of the class(es) concerned (CLASSE / GENERAL categories). */
+  classeNom?: string | null;
+  /** Ids of the class(es) concerned (CLASSE / GENERAL categories). */
+  classeIds?: string[] | null;
   createdBy?: string | null;
   createdAt?: string | null;
   lastMessageAt?: string | null;

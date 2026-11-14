@@ -11,7 +11,7 @@ import {
 import { FontAwesome5 } from "@expo/vector-icons";
 import Svg, { Defs, G, Line, LinearGradient as SvgGradient, Path, Rect, Stop, Text as SvgText } from "react-native-svg";
 import { LoadingSpinner } from "../../components/ui";
-import { radius, shadow } from "../../styles/theme";
+import { radius, shadow, gradients } from "../../styles/theme";
 import { useThemeStore } from "../../store/useThemeStore";
 import {
   classAdminService,
@@ -495,7 +495,7 @@ const DashboardContentBody = (_props: DashboardContentBodyProps) => {
         {/* ── Page Header ─────────────────────────────────────────────── */}
         <View style={styles.header}>
           <View style={styles.headerLeft}>
-            <LinearGradient colors={["#2563EB", "#4F46E5"]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.headerIcon}>
+            <LinearGradient colors={gradients.primary} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.headerIcon}>
               <FontAwesome5 name="chart-line" size={17} color="#FFFFFF" />
             </LinearGradient>
             <View style={{ flexShrink: 1 }}>
@@ -507,7 +507,7 @@ const DashboardContentBody = (_props: DashboardContentBodyProps) => {
             </View>
           </View>
           <TouchableOpacity onPress={handleRefresh} activeOpacity={0.85}>
-            <LinearGradient colors={["#2563EB", "#4F46E5"]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={styles.refreshBtn}>
+            <LinearGradient colors={gradients.primary} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={styles.refreshBtn}>
               <FontAwesome5 name="sync-alt" size={14} color="#FFFFFF" />
             </LinearGradient>
           </TouchableOpacity>
@@ -520,7 +520,6 @@ const DashboardContentBody = (_props: DashboardContentBodyProps) => {
             value={stats.totalCourses}
             icon="book-open"
             gradient={["#3b82f6", "#6366f1"]}
-            trend="+12%"
             subtitle={`${stats.totalMatieres} matières`}
             width={halfW}
             p={p}
@@ -530,7 +529,6 @@ const DashboardContentBody = (_props: DashboardContentBodyProps) => {
             value={stats.totalExercises}
             icon="bullseye"
             gradient={["#10b981", "#059669"]}
-            trend="+18%"
             subtitle={`${stats.completionRate}% complété`}
             width={halfW}
             p={p}
@@ -540,7 +538,6 @@ const DashboardContentBody = (_props: DashboardContentBodyProps) => {
             value={stats.activeClasses}
             icon="users"
             gradient={["#8b5cf6", "#7c3aed"]}
-            trend="+8%"
             subtitle={`${stats.totalStudents} élèves`}
             width={halfW}
             p={p}
@@ -550,7 +547,6 @@ const DashboardContentBody = (_props: DashboardContentBodyProps) => {
             value={`${stats.averageProgress}%`}
             icon="chart-bar"
             gradient={["#f59e0b", "#d97706"]}
-            trend="+5%"
             subtitle="Toutes les classes"
             width={halfW}
             p={p}

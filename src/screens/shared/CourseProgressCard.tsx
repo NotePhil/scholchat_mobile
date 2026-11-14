@@ -221,8 +221,8 @@ const CourseProgressCard = ({ learnerId, learnerName, onOpenCourses, onOpenDevoi
             </View>
             {[
               { label: t("dashboardProgress.submitted"), value: homework.submitted, color: colors.text },
-              { label: t("dashboardProgress.graded"), value: homework.graded, color: colors.successDark },
-              { label: t("dashboardProgress.pending"), value: homework.pending, color: colors.warningDark },
+              { label: t("dashboardProgress.graded"), value: homework.graded, color: colors.successText },
+              { label: t("dashboardProgress.pending"), value: homework.pending, color: colors.warningText },
             ].map((x) => (
               <View key={x.label} style={styles.kv}>
                 <Text style={styles.muted}>{x.label}</Text>
@@ -246,7 +246,7 @@ const createStyles = (colors: ReturnType<typeof useThemeColors>) =>
     card: { marginHorizontal: 16, marginBottom: spacing.md, gap: spacing.sm },
     head: { flexDirection: "row", alignItems: "center", gap: spacing.sm, marginBottom: spacing.xs },
     title: { ...typography.bodyBold, color: colors.text, flex: 1 },
-    avgPill: { ...typography.tiny, color: colors.primaryDark, backgroundColor: colors.primaryLight, paddingHorizontal: 8, paddingVertical: 3, borderRadius: radius.full, overflow: "hidden" },
+    avgPill: { ...typography.tiny, color: colors.primaryText, backgroundColor: colors.primaryLight, paddingHorizontal: 8, paddingVertical: 3, borderRadius: radius.full, overflow: "hidden" },
     center: { alignItems: "center", gap: spacing.sm, paddingVertical: spacing.md },
     muted: { ...typography.caption, color: colors.textMuted },
     tiny: { ...typography.tiny, color: colors.textLight },

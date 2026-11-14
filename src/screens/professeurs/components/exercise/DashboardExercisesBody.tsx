@@ -13,12 +13,13 @@ import {
   ActivityIndicator,
 } from "react-native";
 import { FontAwesome5 } from "@expo/vector-icons";
+import { useHideOnScroll } from "../../../../hooks/useHideOnScroll";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useUser } from "../../../../context/UserContext";
 import { accederService, exerciseService } from "../../../../services/api";
 import { classService } from "../../../../services/classService";
 import { BottomSheet, LoadingSpinner } from "../../../../components/ui";
-import { useThemeColors } from "../../../../styles/theme";
+import { useThemeColors, gradients, shadow, chipTone } from "../../../../styles/theme";
 import { useThemeStore } from "../../../../store/useThemeStore";
 import { ClassEntity, Exercise } from "../../../../types";
 import CreateExerciseView, { NIVEAU_OPTIONS } from "./CreateExerciseView";
@@ -27,7 +28,7 @@ import ExerciseCorrectionsView from "./ExerciseCorrectionsView";
 import { useUiStore } from "../../../../store/useUiStore";
 import ExerciseDetailView from "./ExerciseDetailView";
 import ProgrammedExercisesOverview from "./ProgrammedExercisesOverview";
-import { useT } from "../../../../i18n";
+import { useT, translate } from "../../../../i18n";
 import { formatDate } from "../../../../utils/dates";
 import { useHardwareBack } from "../../../../hooks/useHardwareBack";
 
@@ -110,7 +111,7 @@ const SelectPill = ({
           {selected?.label}
         </Text>
         {!isPlaceholder ? (
-          <TouchableOpacity onPress={() => onChange("")} hitSlop={{ top: 8, bottom: 8, left: 6, right: 6 }}>
+          <TouchableOpacity accessibilityRole="button" accessibilityLabel={translate('a11y.clear')} onPress={() => onChange("")} hitSlop={{ top: 8, bottom: 8, left: 6, right: 6 }}>
             <FontAwesome5 name="times-circle" size={11} color={muted} solid />
           </TouchableOpacity>
         ) : (
@@ -175,6 +176,8 @@ const DashboardExercisesBody = () => {
   const [isFabOpen, setIsFabOpen] = useState(false);
   const [isFabMenuMounted, setIsFabMenuMounted] = useState(false);
   const fabAnimation = useRef(new Animated.Value(0)).current;
+  // The floating menu slides away while the list scrolls down, so it never covers a card's actions.
+  const fabHide = useHideOnScroll();
 
   // Auto-clear messages (5s, like web)
   useEffect(() => {
@@ -429,35 +432,36 @@ const DashboardExercisesBody = () => {
     const s = etat ? STATUS_TAG[etat] : undefined;
     if (!s)
       return (
-        <View style={[styles.tag, { backgroundColor: "#FAFAFA", borderColor: "#D9D9D9" }]}>
-          <Text style={[styles.tagText, { color: "#595959" }]}>{etat || "—"}</Text>
+        <View style={[styles.tag, chipTone("#FAFAFA", "#D9D9D9", "#595959", isDark).box]}>
+          <Text style={[styles.tagText, { color: chipTone("#FAFAFA", "#D9D9D9", "#595959", isDark).text }]}>{etat || "—"}</Text>
         </View>
       );
     return (
-      <View style={[styles.tag, { backgroundColor: s.bg, borderColor: s.border }]}>
+      <View style={[styles.tag, chipTone(s.bg, s.border, s.color, isDark).box]}>
         {s.icon ? <FontAwesome5 name={s.icon as any} size={10} color={s.color} solid /> : null}
-        <Text style={[styles.tagText, { color: s.color }]}>{s.label}</Text>
+        <Text style={[styles.tagText, { color: chipTone(s.bg, s.border, s.color, isDark).text }]}>{s.label}</Text>
       </View>
     );
   };
   const restrictionTag = (r?: string) =>
     r === "PUBLIC" ? (
-      <View style={[styles.tag, { backgroundColor: "#EFF6FF", borderColor: "#BFDBFE" }]}>
-        <Text style={[styles.tagText, { color: "#1D4ED8" }]}>Public</Text>
+      <View style={[styles.tag, chipTone("#EFF6FF", "#BFDBFE", "#1D4ED8", isDark).box]}>
+        <Text style={[styles.tagText, { color: chipTone("#EFF6FF", "#BFDBFE", "#1D4ED8", isDark).text }]}>Public</Text>
       </View>
     ) : r === "PRIVE" ? (
-      <View style={[styles.tag, { backgroundColor: "#F5F3FF", borderColor: "#DDD6FE" }]}>
-        <Text style={[styles.tagText, { color: "#6D28D9" }]}>Privé</Text>
+      <View style={[styles.tag, chipTone("#F5F3FF", "#DDD6FE", "#6D28D9", isDark).box]}>
+        <Text style={[styles.tagText, { color: chipTone("#F5F3FF", "#DDD6FE", "#6D28D9", isDark).text }]}>Privé</Text>
       </View>
     ) : r ? (
-      <View style={[styles.tag, { backgroundColor: "#FAFAFA", borderColor: "#D9D9D9" }]}>
-        <Text style={[styles.tagText, { color: "#595959" }]}>{r}</Text>
+      <View style={[styles.tag, chipTone("#FAFAFA", "#D9D9D9", "#595959", isDark).box]}>
+        <Text style={[styles.tagText, { color: chipTone("#FAFAFA", "#D9D9D9", "#595959", isDark).text }]}>{r}</Text>
       </View>
     ) : null;
 
   return (
     <View style={styles.container}>
       <ScrollView
+        {...fabHide.scrollProps}
         style={{ flex: 1 }}
         contentContainerStyle={[styles.scrollContent, { paddingBottom: insets.bottom + 150 }]}
         showsVerticalScrollIndicator={false}
@@ -466,7 +470,7 @@ const DashboardExercisesBody = () => {
       >
         {/* ── Professor header band ── */}
         <View style={styles.headerWrap}>
-          <LinearGradient colors={["#1A3A5C", "#2D6A9F"]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.headerBand}>
+          <LinearGradient colors={gradients.navy} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.headerBand}>
             <View style={styles.headerRow}>
               <View style={styles.headerIcon}>
                 <FontAwesome5 name="book" size={16} color="#FFFFFF" />
@@ -544,7 +548,7 @@ const DashboardExercisesBody = () => {
               <View style={[styles.alert, styles.alertInfo, { flexGrow: 1, marginBottom: 0, paddingVertical: 6 }]}>
                 <FontAwesome5 name="info-circle" size={13} color="#1677FF" solid />
                 <Text style={styles.alertText} numberOfLines={1}>Classe : {filterClassName}</Text>
-                <TouchableOpacity onPress={() => setFilterClassId("")} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}>
+                <TouchableOpacity accessibilityRole="button" accessibilityLabel={translate('a11y.remove')} onPress={() => setFilterClassId("")} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}>
                   <FontAwesome5 name="times" size={11} color="#8C8C8C" />
                 </TouchableOpacity>
               </View>
@@ -556,7 +560,7 @@ const DashboardExercisesBody = () => {
           <View style={[styles.alert, styles.alertSuccess]}>
             <FontAwesome5 name="check-circle" size={13} color="#52C41A" solid />
             <Text style={styles.alertText}>{successMessage}</Text>
-            <TouchableOpacity onPress={() => setSuccessMessage("")} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}>
+            <TouchableOpacity accessibilityRole="button" accessibilityLabel={translate('a11y.dismiss')} onPress={() => setSuccessMessage("")} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}>
               <FontAwesome5 name="times" size={11} color="#8C8C8C" />
             </TouchableOpacity>
           </View>
@@ -565,7 +569,7 @@ const DashboardExercisesBody = () => {
           <View style={[styles.alert, styles.alertError]}>
             <FontAwesome5 name="times-circle" size={13} color="#FF4D4F" solid />
             <Text style={styles.alertText}>{error}</Text>
-            <TouchableOpacity onPress={() => setError("")} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}>
+            <TouchableOpacity accessibilityRole="button" accessibilityLabel={translate('a11y.dismiss')} onPress={() => setError("")} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}>
               <FontAwesome5 name="times" size={11} color="#8C8C8C" />
             </TouchableOpacity>
           </View>
@@ -591,7 +595,7 @@ const DashboardExercisesBody = () => {
                     placeholderTextColor={muted}
                   />
                 </View>
-                <TouchableOpacity style={styles.refreshBtn} onPress={handleRefresh} disabled={refreshing} accessibilityLabel="Actualiser">
+                <TouchableOpacity hitSlop={10} style={styles.refreshBtn} onPress={handleRefresh} disabled={refreshing} accessibilityLabel="Actualiser">
                   {refreshing ? <ActivityIndicator size="small" color="#2D6A9F" /> : <FontAwesome5 name="sync-alt" size={13} color={styles.refreshIcon.color} />}
                 </TouchableOpacity>
               </View>
@@ -632,21 +636,21 @@ const DashboardExercisesBody = () => {
                         ) : null}
                       </TouchableOpacity>
                       <View style={styles.cardActions}>
-                        <TouchableOpacity style={styles.actionBtn} onPress={() => openDetail(record.id)} accessibilityLabel="Voir les détails">
+                        <TouchableOpacity hitSlop={10} style={styles.actionBtn} onPress={() => openDetail(record.id)} accessibilityLabel="Voir les détails">
                           <FontAwesome5 name="eye" size={14} color={isDark ? "#60A5FA" : "#2D6A9F"} />
                         </TouchableOpacity>
-                        <TouchableOpacity style={styles.actionBtn} onPress={() => openEdit(record)} accessibilityLabel="Modifier">
+                        <TouchableOpacity hitSlop={10} style={styles.actionBtn} onPress={() => openEdit(record)} accessibilityLabel="Modifier">
                           <FontAwesome5 name="edit" size={13} color={isDark ? "#CBD5E1" : "#595959"} />
                         </TouchableOpacity>
-                        <TouchableOpacity style={styles.actionBtn} onPress={() => handleDelete(record)} accessibilityLabel="Supprimer">
-                          <FontAwesome5 name="trash" size={13} color="#FF4D4F" />
+                        <TouchableOpacity hitSlop={10} style={styles.actionBtn} onPress={() => handleDelete(record)} accessibilityLabel="Supprimer">
+                          <FontAwesome5 name="trash-alt" size={13} color="#FF4D4F" />
                         </TouchableOpacity>
                       </View>
                     </View>
                     <View style={styles.tagsRow}>
                       {record.niveau ? (
-                        <View style={[styles.tag, { backgroundColor: "#E0F7FA", borderColor: "#B2EBF2" }]}>
-                          <Text style={[styles.tagText, { color: "#00838F" }]}>{record.niveau}</Text>
+                        <View style={[styles.tag, chipTone("#E0F7FA", "#B2EBF2", "#00838F", isDark).box]}>
+                          <Text style={[styles.tagText, { color: chipTone("#E0F7FA", "#B2EBF2", "#00838F", isDark).text }]}>{record.niveau}</Text>
                         </View>
                       ) : null}
                       {statusTag(record.etat)}
@@ -677,7 +681,7 @@ const DashboardExercisesBody = () => {
                   {filteredExercises.length} exercice{filteredExercises.length !== 1 ? "s" : ""} · page {safePage}/{totalPages}
                 </Text>
                 <View style={styles.pageBtns}>
-                  <TouchableOpacity
+                  <TouchableOpacity hitSlop={10} accessibilityRole="button" accessibilityLabel={translate('common.previous')}
                     style={[styles.pageBtn, safePage === 1 && styles.pageBtnDisabled]}
                     disabled={safePage === 1}
                     onPress={() => setPage(Math.max(1, safePage - 1))}
@@ -697,7 +701,7 @@ const DashboardExercisesBody = () => {
                       </TouchableOpacity>
                     )
                   )}
-                  <TouchableOpacity
+                  <TouchableOpacity hitSlop={10} accessibilityRole="button" accessibilityLabel={translate('common.next')}
                     style={[styles.pageBtn, safePage === totalPages && styles.pageBtnDisabled]}
                     disabled={safePage === totalPages}
                     onPress={() => setPage(Math.min(totalPages, safePage + 1))}
@@ -719,7 +723,7 @@ const DashboardExercisesBody = () => {
       )}
 
       {/* Floating action menu */}
-      <View style={styles.fabContainer} pointerEvents="box-none">
+      <Animated.View style={[styles.fabContainer, fabHide.style]} pointerEvents="box-none">
         {/* Options laid out in one column with a gap above the FAB, mounted on
             open and unmounted immediately on close (no fade-out → no ghost
             elevation shadows on Android, no overlap). */}
@@ -764,11 +768,11 @@ const DashboardExercisesBody = () => {
         )}
 
         <Animated.View style={[styles.floatingButton, { transform: [{ rotate: fabRotation }] }]}>
-          <TouchableOpacity style={styles.fabTouchable} onPress={toggleFab} activeOpacity={0.85}>
+          <TouchableOpacity hitSlop={10} accessibilityRole="button" accessibilityLabel={translate('a11y.add')} style={styles.fabTouchable} onPress={toggleFab} activeOpacity={0.85}>
             <FontAwesome5 name="plus" size={20} color="#FFFFFF" />
           </TouchableOpacity>
         </Animated.View>
-      </View>
+      </Animated.View>
     </View>
   );
 };
@@ -868,11 +872,7 @@ const createStyles = (colors: ReturnType<typeof useThemeColors>, isDark: boolean
       borderRadius: 12,
       padding: 12,
       marginBottom: 16,
-      shadowColor: "#000",
-      shadowOpacity: 0.05,
-      shadowRadius: 2,
-      shadowOffset: { width: 0, height: 1 },
-      elevation: 1,
+      ...shadow.card,
     },
     filterRow: { flexDirection: "row", alignItems: "center", gap: 8 },
     searchBox: {
@@ -933,11 +933,7 @@ const createStyles = (colors: ReturnType<typeof useThemeColors>, isDark: boolean
       borderColor: border,
       borderRadius: 12,
       padding: 16,
-      shadowColor: "#000",
-      shadowOpacity: 0.05,
-      shadowRadius: 2,
-      shadowOffset: { width: 0, height: 1 },
-      elevation: 1,
+      ...shadow.card,
     },
     cardTop: { flexDirection: "row", alignItems: "flex-start", gap: 8, marginBottom: 8 },
     cardTitle: { fontSize: 14, fontWeight: "700", color: title },

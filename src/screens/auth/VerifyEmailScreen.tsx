@@ -1,8 +1,7 @@
-import React, { useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import {
   ActivityIndicator,
   Platform,
-
   ScrollView,
   StatusBar,
   StyleSheet,
@@ -15,6 +14,7 @@ import { useNavigation, useRoute } from '@react-navigation/native';
 import { FontAwesome5 } from '@expo/vector-icons';
 import { userService } from '../../services/api';
 import { translate, useT } from '../../i18n';
+import { ThemeColors, useStatusBarStyle, useThemeColors } from '../../styles/theme';
 
 /**
  * Enterprise-grade VerifyEmail screen informing the newly registered user
@@ -25,6 +25,9 @@ const VerifyEmailScreen = () => {
   const route = useRoute<any>();
   const insets = useSafeAreaInsets();
   const { t } = useT();
+  const colors = useThemeColors();
+  const statusBarStyle = useStatusBarStyle();
+  const styles = useMemo(() => createStyles(colors), [colors]);
   const email: string | undefined = route.params?.email;
   const userType: string | undefined = route.params?.userType;
 
@@ -78,14 +81,14 @@ const VerifyEmailScreen = () => {
 
   return (
     <View style={[styles.safeArea, { paddingTop: topPadding }]}>
-      <StatusBar barStyle="dark-content" backgroundColor="#F8FAFC" />
+      <StatusBar barStyle={statusBarStyle} backgroundColor={colors.background} />
       <ScrollView
         contentContainerStyle={styles.scrollContent}
         showsVerticalScrollIndicator={false}
       >
         <View style={styles.card}>
           <View style={styles.iconBadge}>
-            <FontAwesome5 name="envelope-open-text" size={36} color="#2563EB" />
+            <FontAwesome5 name="envelope-open-text" size={36} color={colors.infoDark} />
           </View>
 
           <Text style={styles.title}>{t('auth.verifyEmail.title')}</Text>
@@ -109,7 +112,7 @@ const VerifyEmailScreen = () => {
               <FontAwesome5
                 name={isError ? 'exclamation-circle' : 'check-circle'}
                 size={14}
-                color={isError ? '#DC2626' : '#10B981'}
+                color={isError ? colors.dangerText : colors.successText}
               />
               <Text style={[styles.feedbackText, isError ? styles.feedbackTextError : styles.feedbackTextSuccess]}>
                 {feedback}
@@ -125,10 +128,10 @@ const VerifyEmailScreen = () => {
               activeOpacity={0.85}
             >
               {sending ? (
-                <ActivityIndicator size="small" color="#2563EB" />
+                <ActivityIndicator size="small" color={colors.primaryText} />
               ) : (
                 <View style={styles.resendRow}>
-                  <FontAwesome5 name="redo-alt" size={13} color="#2563EB" />
+                  <FontAwesome5 name="redo-alt" size={13} color={colors.primaryText} />
                   <Text style={styles.resendButtonText}>{t('auth.verifyEmail.resend')}</Text>
                 </View>
               )}
@@ -141,7 +144,7 @@ const VerifyEmailScreen = () => {
             activeOpacity={0.85}
           >
             <Text style={styles.loginButtonText}>{t('auth.activation.goToLogin')}</Text>
-            <FontAwesome5 name="arrow-right" size={13} color="#FFFFFF" />
+            <FontAwesome5 name="arrow-right" size={13} color={colors.white} />
           </TouchableOpacity>
         </View>
 
@@ -153,10 +156,10 @@ const VerifyEmailScreen = () => {
   );
 };
 
-const styles = StyleSheet.create({
+const createStyles = (colors: ThemeColors) => StyleSheet.create({
   safeArea: {
     flex: 1,
-    backgroundColor: '#F8FAFC',
+    backgroundColor: colors.background,
   },
   scrollContent: {
     flexGrow: 1,
@@ -165,11 +168,11 @@ const styles = StyleSheet.create({
     paddingVertical: 32,
   },
   card: {
-    backgroundColor: '#FFFFFF',
+    backgroundColor: colors.surface,
     borderRadius: 20,
     padding: 24,
     borderWidth: 1,
-    borderColor: '#E2E8F0',
+    borderColor: colors.border,
     alignItems: 'center',
     shadowColor: '#0F172A',
     shadowOffset: { width: 0, height: 4 },
@@ -181,43 +184,43 @@ const styles = StyleSheet.create({
     width: 76,
     height: 76,
     borderRadius: 38,
-    backgroundColor: '#EFF6FF',
+    backgroundColor: colors.infoLight,
     alignItems: 'center',
     justifyContent: 'center',
     marginBottom: 20,
     borderWidth: 1,
-    borderColor: '#DBEAFE',
+    borderColor: colors.primaryLight,
   },
   title: {
     fontSize: 22,
     fontWeight: '800',
-    color: '#0F172A',
+    color: colors.text,
     marginBottom: 8,
     textAlign: 'center',
   },
   subtitle: {
     fontSize: 14,
-    color: '#64748B',
+    color: colors.textMuted,
     textAlign: 'center',
     marginBottom: 10,
   },
   emailChip: {
-    backgroundColor: '#F1F5F9',
+    backgroundColor: colors.surfaceElevated,
     borderRadius: 10,
     paddingHorizontal: 14,
     paddingVertical: 8,
     marginBottom: 16,
     borderWidth: 1,
-    borderColor: '#E2E8F0',
+    borderColor: colors.border,
   },
   emailText: {
     fontSize: 14,
     fontWeight: '700',
-    color: '#1E293B',
+    color: colors.text,
   },
   instructions: {
     fontSize: 13,
-    color: '#64748B',
+    color: colors.textMuted,
     textAlign: 'center',
     lineHeight: 20,
     marginBottom: 20,
@@ -234,14 +237,14 @@ const styles = StyleSheet.create({
     marginBottom: 16,
   },
   feedbackBoxSuccess: {
-    backgroundColor: '#ECFDF5',
+    backgroundColor: colors.successLight,
     borderWidth: 1,
-    borderColor: '#D1FAE5',
+    borderColor: colors.successLight,
   },
   feedbackBoxError: {
-    backgroundColor: '#FEF2F2',
+    backgroundColor: colors.dangerLight,
     borderWidth: 1,
-    borderColor: '#FEE2E2',
+    borderColor: colors.dangerLight,
   },
   feedbackText: {
     flex: 1,
@@ -249,18 +252,18 @@ const styles = StyleSheet.create({
     lineHeight: 18,
   },
   feedbackTextSuccess: {
-    color: '#065F46',
+    color: colors.successText,
   },
   feedbackTextError: {
-    color: '#991B1B',
+    color: colors.dangerText,
   },
   resendButton: {
     width: '100%',
     height: 44,
     borderRadius: 12,
     borderWidth: 1,
-    borderColor: '#BFDBFE',
-    backgroundColor: '#EFF6FF',
+    borderColor: colors.primaryLight,
+    backgroundColor: colors.infoLight,
     alignItems: 'center',
     justifyContent: 'center',
     marginBottom: 12,
@@ -273,13 +276,13 @@ const styles = StyleSheet.create({
   resendButtonText: {
     fontSize: 14,
     fontWeight: '600',
-    color: '#2563EB',
+    color: colors.primaryText,
   },
   loginButton: {
     width: '100%',
     height: 48,
     borderRadius: 12,
-    backgroundColor: '#2563EB',
+    backgroundColor: colors.infoDark,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
@@ -293,7 +296,7 @@ const styles = StyleSheet.create({
   loginButtonText: {
     fontSize: 15,
     fontWeight: '700',
-    color: '#FFFFFF',
+    color: colors.white,
   },
   buttonDisabled: {
     opacity: 0.6,
@@ -301,7 +304,7 @@ const styles = StyleSheet.create({
   helpText: {
     marginTop: 20,
     fontSize: 12,
-    color: '#94A3B8',
+    color: colors.textMuted,
     textAlign: 'center',
   },
 });

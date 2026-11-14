@@ -749,7 +749,7 @@ const SignUpScreen = () => {
       <View style={s.countRow}>
         <Text style={s.countLabel}>{t('auth.signup.enfants.howMany')}</Text>
         <View style={s.stepper}>
-          <TouchableOpacity
+          <TouchableOpacity hitSlop={10}
             style={[s.stepperBtn, enfants.length <= 1 && s.stepperBtnDisabled]}
             onPress={() => setChildCount(enfants.length - 1)}
             disabled={enfants.length <= 1 || loading}
@@ -761,7 +761,7 @@ const SignUpScreen = () => {
           <Text style={s.countValue} accessibilityLiveRegion="polite">
             {enfants.length}
           </Text>
-          <TouchableOpacity
+          <TouchableOpacity hitSlop={10}
             style={[s.stepperBtn, enfants.length >= MAX_CHILDREN && s.stepperBtnDisabled]}
             onPress={() => setChildCount(enfants.length + 1)}
             disabled={enfants.length >= MAX_CHILDREN || loading}

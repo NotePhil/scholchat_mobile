@@ -3,7 +3,7 @@ import { Dimensions, RefreshControl, ScrollView, StyleSheet, Text, TouchableOpac
 import { FontAwesome5 } from "@expo/vector-icons";
 import { BarChart, PieChart } from "react-native-chart-kit";
 import { Badge, Card, EmptyState, HeroCard, LoadingSpinner, QuickActionGrid } from "../../components/ui";
-import { colors, spacing, typography, useThemeColors } from "../../styles/theme";
+import { colors, spacing, typography, useThemeColors, shadow } from "../../styles/theme";
 import { accederService, coursProgrammerService, notificationService, parentService } from "../../services/api";
 import { ClassEntity, CoursProgramme } from "../../types";
 import { NotificationItem, useNotificationsStore } from "../../store/useNotificationsStore";
@@ -16,16 +16,21 @@ import ChildSelectorRow from "../parent/ChildSelectorRow";
 import CourseProgressCard from "./CourseProgressCard";
 import type { QuickAction } from "./QuickActionsSheet";
 import { formatDate, parseServerDate } from "../../utils/dates";
-import { useT } from "../../i18n";
+import { useT, translate } from "../../i18n";
 
 const CHART_WIDTH = Dimensions.get("window").width - 32;
-const chartConfig = {
-  backgroundGradientFrom: colors.surface,
-  backgroundGradientTo: colors.surface,
-  decimalPlaces: 0,
-  color: (opacity = 1) => `rgba(59, 130, 246, ${opacity})`,
-  labelColor: (opacity = 1) => `rgba(55, 65, 81, ${opacity})`,
-  barPercentage: 0.6,
+/** Chart colours follow the theme: built per render palette, not once at module load (which froze them to light). */
+const makeChartConfig = (c: ReturnType<typeof useThemeColors>) => {
+  const isDark = c.surface !== colors.surface; // `colors` here is the static light palette
+  return {
+    backgroundGradientFrom: c.surface,
+    backgroundGradientTo: c.surface,
+    decimalPlaces: 0,
+    color: (opacity = 1) => `rgba(59, 130, 246, ${opacity})`,
+    labelColor: (opacity = 1) => (isDark ? `rgba(203, 213, 225, ${opacity})` : `rgba(71, 85, 105, ${opacity})`),
+    propsForBackgroundLines: { stroke: c.border },
+    barPercentage: 0.6,
+  };
 };
 
 interface StudentParentStatsBodyProps {
@@ -52,6 +57,7 @@ const StudentParentStatsBody = ({ userRole, onNavigate, accentColor = colors.pri
   const { t } = useT();
   const colors = useThemeColors();
   const styles = useMemo(() => createStyles(colors), [colors]);
+  const chartConfig = useMemo(() => makeChartConfig(colors), [colors]);
   const { user } = useUser();
   const isParent = userRole === "parent";
   const { children, selectedChildId, loading: childrenLoading, loadChildren } = useSelectedChildStore();
@@ -196,7 +202,7 @@ const StudentParentStatsBody = ({ userRole, onNavigate, accentColor = colors.pri
           subtitle={heroSubtitle}
           accentColor={accentColor}
           topRight={
-            <TouchableOpacity onPress={handleRefresh} style={styles.refreshButton}>
+            <TouchableOpacity hitSlop={10} accessibilityRole="button" accessibilityLabel={translate('a11y.refresh')} onPress={handleRefresh} style={styles.refreshButton}>
               <FontAwesome5 name="sync-alt" size={16} color={colors.primary} />
             </TouchableOpacity>
           }
@@ -443,7 +449,7 @@ const createStyles = (colors: ReturnType<typeof useThemeColors>) => StyleSheet.c
   joinCtaSub: { color: "rgba(255,255,255,0.85)", fontSize: 12, marginTop: 1 },
   content: { flex: 1, paddingHorizontal: 16 },
   header: { flexDirection: "row", alignItems: "flex-start", marginTop: 20, marginBottom: spacing.md },
-  title: { ...typography.h1, color: colors.text, marginBottom: 4 },
+  title: { ...typography.pageTitle, color: colors.text, marginBottom: 4 },
   subtitle: { ...typography.body, color: colors.textMuted },
   refreshButton: { padding: 8, backgroundColor: colors.grayLight, borderRadius: 20 },
   error: { color: colors.danger, marginBottom: spacing.md },
@@ -454,11 +460,7 @@ const createStyles = (colors: ReturnType<typeof useThemeColors>) => StyleSheet.c
     borderRadius: 16,
     padding: spacing.md,
     marginBottom: spacing.md,
-    shadowColor: "#000",
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.06,
-    shadowRadius: 8,
-    elevation: 2,
+    ...shadow.card,
   },
   statIconBox: { width: 36, height: 36, borderRadius: 10, alignItems: "center", justifyContent: "center", marginBottom: spacing.sm },
   statLabel: { ...typography.caption, color: colors.textMuted, fontWeight: "700", textTransform: "uppercase", fontSize: 10 },

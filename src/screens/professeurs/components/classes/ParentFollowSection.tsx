@@ -12,7 +12,7 @@ import {
   View,
 } from "react-native";
 import { FontAwesome5 } from "@expo/vector-icons";
-import { radius, spacing, typography, useThemeColors } from "../../../../styles/theme";
+import { radius, spacing, typography, useThemeColors, shadow } from "../../../../styles/theme";
 import { parentLinkName, parentLinkService, parentLinkStudentName } from "../../../../services/api";
 import type { ParentLinkRequest } from "../../../../services/api";
 import { formatDate } from "../../../../utils/dates";
@@ -280,6 +280,7 @@ const createStyles = (colors: ReturnType<typeof useThemeColors>) =>
       borderColor: colors.border,
       padding: spacing.md,
       marginBottom: spacing.md,
+      ...shadow.card,
     },
     head: { flexDirection: "row", alignItems: "center", gap: spacing.sm },
     title: { ...typography.bodyBold, color: colors.text, flex: 1 },
@@ -308,7 +309,7 @@ const createStyles = (colors: ReturnType<typeof useThemeColors>) =>
     btnNeutral: { borderWidth: 1, borderColor: colors.border },
     btnNeutralText: { ...typography.caption, color: colors.text, fontWeight: "700" },
     backdrop: { flex: 1, backgroundColor: "rgba(0,0,0,0.45)", justifyContent: "center", padding: spacing.lg },
-    dialog: { backgroundColor: colors.surface, borderRadius: radius.lg, padding: spacing.lg, gap: spacing.sm },
+    dialog: { backgroundColor: colors.surface, borderRadius: radius.lg, padding: spacing.lg, gap: spacing.sm, ...shadow.hero },
     dialogTitle: { ...typography.h3, color: colors.text },
     input: {
       minHeight: 80,

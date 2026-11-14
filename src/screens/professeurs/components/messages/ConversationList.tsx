@@ -19,7 +19,7 @@ import {
   CONVERSATION_FILTERS,
   ConversationFilter,
   avatarColor,
-  conversationBadgeKey,
+  conversationBadgeLabel,
   conversationInitials,
   conversationMatchesFilter,
   conversationPreview,
@@ -227,7 +227,7 @@ const ConversationList = ({
   const renderItem = ({ item }: { item: Conversation }) => {
     const unread = isUnreadConversation(item);
     const title = conversationTitle(item, userId);
-    const badgeKey = conversationBadgeKey(item);
+    const badgeLabel = conversationBadgeLabel(item);
     return (
       <TouchableOpacity
         style={styles.row}
@@ -246,9 +246,11 @@ const ConversationList = ({
             <Text style={[styles.name, unread && styles.nameUnread]} numberOfLines={1}>
               {title}
             </Text>
-            {badgeKey ? (
+            {badgeLabel ? (
               <View style={styles.classBadge}>
-                <Text style={styles.classBadgeText}>{t(badgeKey)}</Text>
+                <Text style={styles.classBadgeText} numberOfLines={1}>
+                  {badgeLabel}
+                </Text>
               </View>
             ) : null}
             <Text style={[styles.time, unread && { color: colors.primary, fontWeight: "700" }]}>
@@ -456,7 +458,7 @@ const createStyles = (c: ThemeColors) =>
     rowTop: { flexDirection: "row", alignItems: "baseline", justifyContent: "space-between" },
     name: { flex: 1, fontSize: 15, fontWeight: "600", color: c.text, marginRight: 8 },
     nameUnread: { fontWeight: "800" },
-    classBadge: { backgroundColor: c.primary + "1A", borderRadius: 8, paddingHorizontal: 6, paddingVertical: 1, marginRight: 8 },
+    classBadge: { backgroundColor: c.primary + "1A", borderRadius: 8, paddingHorizontal: 6, paddingVertical: 1, marginRight: 8, maxWidth: 120, flexShrink: 0 },
     classBadgeText: { fontSize: 10, fontWeight: "700", color: c.primary },
     time: { fontSize: 11, color: c.textLight },
     rowBottom: { flexDirection: "row", alignItems: "center", marginTop: 3 },

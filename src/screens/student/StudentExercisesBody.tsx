@@ -52,7 +52,7 @@ const StudentExercisesBody = () => {
 const createStyles = (colors: ReturnType<typeof useThemeColors>) => StyleSheet.create({
   container: { flex: 1 },
   header: { paddingHorizontal: 16, marginTop: 8, marginBottom: 12 },
-  title: { ...typography.h1, color: colors.text },
+  title: { ...typography.pageTitle, color: colors.text },
 });
 
 export default StudentExercisesBody;

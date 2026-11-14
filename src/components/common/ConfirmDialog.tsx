@@ -2,7 +2,7 @@ import React, { useMemo } from 'react';
 import { Modal, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { FontAwesome5 } from '@expo/vector-icons';
 import { Button } from '../ui';
-import { radius, spacing, typography, useThemeColors } from '../../styles/theme';
+import { radius, shadow, spacing, typography, useThemeColors } from '../../styles/theme';
 import { useT } from '../../i18n';
 
 export interface ConfirmDialogProps {
@@ -51,7 +51,7 @@ const ConfirmDialog = ({
       <View style={styles.overlay}>
         <TouchableOpacity style={StyleSheet.absoluteFill} activeOpacity={1} onPress={close} />
         <View style={styles.card} accessibilityRole="alert">
-          <View style={[styles.iconWrap, { backgroundColor: destructive ? colors.dangerLight : colors.grayLight }]}>
+          <View style={[styles.iconWrap, { backgroundColor: destructive ? colors.dangerLight : colors.successLight }]}>
             <FontAwesome5 name={destructive ? 'exclamation-triangle' : 'check-circle'} size={22} color={accent} />
           </View>
           <Text style={styles.title}>{title}</Text>
@@ -86,7 +86,7 @@ const createStyles = (colors: ReturnType<typeof useThemeColors>) =>
       justifyContent: 'center',
       alignItems: 'center',
       padding: spacing.xl,
-      backgroundColor: 'rgba(17, 24, 39, 0.5)',
+      backgroundColor: colors.overlay,
     },
     card: {
       width: '100%',
@@ -95,6 +95,9 @@ const createStyles = (colors: ReturnType<typeof useThemeColors>) =>
       borderRadius: radius.lg,
       padding: spacing.xl,
       alignItems: 'center',
+      borderWidth: StyleSheet.hairlineWidth,
+      borderColor: colors.border,
+      ...shadow.hero,
     },
     iconWrap: {
       width: 48,
@@ -106,7 +109,7 @@ const createStyles = (colors: ReturnType<typeof useThemeColors>) =>
     },
     title: { ...typography.h3, color: colors.text, textAlign: 'center', marginBottom: spacing.sm },
     message: { ...typography.body, color: colors.textMuted, textAlign: 'center' },
-    warning: { ...typography.bodyBold, color: colors.danger, textAlign: 'center', marginTop: spacing.sm },
+    warning: { ...typography.bodyBold, color: colors.dangerText, textAlign: 'center', marginTop: spacing.sm },
     actions: { flexDirection: 'row', gap: spacing.sm, marginTop: spacing.lg, width: '100%' },
     actionBtn: { flex: 1 },
   });

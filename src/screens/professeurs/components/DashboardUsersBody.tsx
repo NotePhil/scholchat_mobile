@@ -1,10 +1,10 @@
 import React, { useState, useEffect, useCallback, useMemo } from "react";
-import { ScrollView, View, Text, TouchableOpacity, TextInput, StyleSheet, RefreshControl } from "react-native";
+import { ActivityIndicator, Alert, ScrollView, View, Text, TouchableOpacity, TextInput, StyleSheet, RefreshControl } from "react-native";
 import { FontAwesome5 } from "@expo/vector-icons";
 import { useUser } from "../../../context/UserContext";
-import { parentService, professorService, studentService } from "../../../services/api";
+import { parentLinkService, parentService, professorService, studentService } from "../../../services/api";
 import { Badge, BottomSheet, Card, EmptyState, LoadingSpinner } from "../../../components/ui";
-import { colors, spacing, typography, useThemeColors } from "../../../styles/theme";
+import { colors, shadow, spacing, typography, useThemeColors } from "../../../styles/theme";
 
 type Role = "eleve" | "parent" | "professeur";
 
@@ -18,7 +18,17 @@ interface RosterUser {
   adresse?: string;
   niveau?: string;
   matricule?: string;
-  enfantsCount?: number;
+  /** Parent: the children he is attached to in this professor's classes (one item per child and class). */
+  enfants?: ParentChild[];
+}
+
+interface ParentChild {
+  id: string;
+  name: string;
+  classeId?: string;
+  classeNom?: string;
+  /** Adult student followed by the parent: id of the follow, removable by the class managers. */
+  suiviId?: string | null;
 }
 
 const ROLE_META: Record<Role, { label: string; icon: React.ComponentProps<typeof FontAwesome5>["name"]; color: string }> = {
@@ -47,10 +57,11 @@ const DashboardUsersBody = () => {
   const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState("");
   const [selected, setSelected] = useState<RosterUser | null>(null);
+  const [removingId, setRemovingId] = useState<string | null>(null);
 
-  const loadUsers = useCallback(async () => {
+  const loadUsers = useCallback(async (silent = false) => {
     if (!currentUser?.userId) return;
-    setLoading(true);
+    if (!silent) setLoading(true);
     setError("");
     try {
       const [students, parents, collaborateurs] = await Promise.all([
@@ -77,7 +88,13 @@ const DashboardUsersBody = () => {
           email: p.email ?? "",
           telephone: (p as any).telephone,
           adresse: (p as any).adresse,
-          enfantsCount: Array.isArray((p as any).enfants) ? (p as any).enfants.length : undefined,
+          enfants: (Array.isArray((p as any).enfants) ? ((p as any).enfants as any[]) : []).map((e) => ({
+            id: String(e.id),
+            name: `${e.prenom ?? ""} ${e.nom ?? ""}`.trim() || "Élève",
+            classeId: e.classeId ?? undefined,
+            classeNom: e.classeNom ?? undefined,
+            suiviId: e.suiviId ?? null,
+          })),
         })),
         ...collaborateurs.map((c) => ({
           id: c.id,
@@ -118,6 +135,37 @@ const DashboardUsersBody = () => {
     const matchesFilter = activeFilter === "all" || activeFilter === u.role;
     return matchesSearch && matchesFilter;
   });
+
+  /** "Retirer le suivi": the parent stops following that (adult) student in that class. */
+  const handleRemoveFollow = (parent: RosterUser, child: ParentChild) => {
+    if (!child.suiviId) return;
+    const suiviId = child.suiviId;
+    Alert.alert(
+      "Retirer le suivi ?",
+      `${parent.name} ne suivra plus ${child.name}${child.classeNom ? ` dans la classe ${child.classeNom}` : ""}. Le parent et l'élève seront notifiés.`,
+      [
+        { text: "Annuler", style: "cancel" },
+        {
+          text: "Retirer le suivi",
+          style: "destructive",
+          onPress: async () => {
+            setRemovingId(suiviId);
+            try {
+              await parentLinkService.removeFollow(suiviId);
+              setSelected((prev) =>
+                prev ? { ...prev, enfants: (prev.enfants ?? []).filter((e) => e.suiviId !== suiviId) } : prev
+              );
+              await loadUsers(true);
+            } catch (err) {
+              Alert.alert("Erreur", err instanceof Error ? err.message : "Impossible de retirer le suivi.");
+            } finally {
+              setRemovingId(null);
+            }
+          },
+        },
+      ]
+    );
+  };
 
   const handleRefresh = async () => {
     setRefreshing(true);
@@ -231,10 +279,36 @@ const DashboardUsersBody = () => {
                 <Text style={styles.detailText}>Matricule : {selected.matricule}</Text>
               </View>
             ) : null}
-            {selected.enfantsCount !== undefined ? (
-              <View style={styles.detailRow}>
-                <FontAwesome5 name="child" size={14} color={colors.textMuted} />
-                <Text style={styles.detailText}>{selected.enfantsCount} enfant(s)</Text>
+            {selected.role === "parent" ? (
+              <View style={styles.childrenBlock}>
+                <Text style={styles.childrenTitle}>Enfants suivis dans vos classes</Text>
+                {(selected.enfants ?? []).length === 0 ? (
+                  <Text style={styles.childrenEmpty}>Aucun enfant rattaché dans vos classes.</Text>
+                ) : (
+                  (selected.enfants ?? []).map((child) => (
+                    <View key={`${child.id}-${child.classeId ?? ""}`} style={styles.childRow}>
+                      <FontAwesome5 name="child" size={14} color={colors.textMuted} />
+                      <View style={{ flex: 1 }}>
+                        <Text style={styles.childName}>{child.name}</Text>
+                        {child.classeNom ? <Text style={styles.childClass}>Classe : {child.classeNom}</Text> : null}
+                      </View>
+                      {child.suiviId ? (
+                        <TouchableOpacity
+                          style={styles.removeFollowBtn}
+                          onPress={() => handleRemoveFollow(selected, child)}
+                          disabled={removingId === child.suiviId}
+                        >
+                          {removingId === child.suiviId ? (
+                            <ActivityIndicator size="small" color={colors.danger} />
+                          ) : (
+                            <FontAwesome5 name="user-times" size={12} color={colors.danger} />
+                          )}
+                          <Text style={styles.removeFollowText}>Retirer le suivi</Text>
+                        </TouchableOpacity>
+                      ) : null}
+                    </View>
+                  ))
+                )}
               </View>
             ) : null}
           </View>
@@ -248,7 +322,7 @@ const createStyles = (colors: ReturnType<typeof useThemeColors>) => StyleSheet.c
   container: { flex: 1 },
   content: { flex: 1, paddingHorizontal: spacing.lg },
   pageHeader: { marginTop: 20, marginBottom: spacing.lg },
-  pageTitle: { ...typography.h1, color: colors.text },
+  pageTitle: { fontSize: 22, fontWeight: "800", color: colors.text },
   searchContainer: {
     flexDirection: "row",
     alignItems: "center",
@@ -257,6 +331,7 @@ const createStyles = (colors: ReturnType<typeof useThemeColors>) => StyleSheet.c
     paddingHorizontal: spacing.md,
     paddingVertical: spacing.md,
     marginBottom: spacing.lg,
+    ...shadow.sm,
   },
   searchIcon: { marginRight: spacing.md },
   searchInput: { flex: 1, fontSize: 16, color: colors.text },
@@ -284,6 +359,23 @@ const createStyles = (colors: ReturnType<typeof useThemeColors>) => StyleSheet.c
   detailBadgeRow: { flexDirection: "row", gap: spacing.sm, marginBottom: spacing.xs },
   detailRow: { flexDirection: "row", alignItems: "center", gap: spacing.sm },
   detailText: { ...typography.body, color: colors.text },
+  childrenBlock: { marginTop: spacing.sm, paddingTop: spacing.md, borderTopWidth: 1, borderTopColor: colors.border, gap: spacing.sm },
+  childrenTitle: { ...typography.bodyBold, color: colors.text },
+  childrenEmpty: { ...typography.caption, color: colors.textMuted },
+  childRow: { flexDirection: "row", alignItems: "center", gap: spacing.sm },
+  childName: { ...typography.body, color: colors.text },
+  childClass: { ...typography.caption, color: colors.textMuted },
+  removeFollowBtn: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6,
+    borderWidth: 1,
+    borderColor: colors.danger,
+    borderRadius: 8,
+    paddingHorizontal: 10,
+    paddingVertical: 6,
+  },
+  removeFollowText: { fontSize: 12, fontWeight: "600", color: colors.danger },
 });
 
 export default DashboardUsersBody;

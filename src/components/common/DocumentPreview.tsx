@@ -5,6 +5,7 @@ import { colors, radius, spacing, typography, useThemeColors } from "../../style
 import { mediaService } from "../../services/api";
 import { storageService } from "../../services/storageService";
 
+import { translate } from "../../i18n";
 /** Mirrors web's ProfessorsContent.jsx `toRelativePath` — a stored CNI/selfie value is often a full Wasabi/MinIO URL; the download-by-path lookup needs the relative storage key. */
 export const toRelativePath = (raw: string): string => {
   if (!raw.startsWith("http")) return raw;
@@ -83,7 +84,7 @@ const DocumentPreview = ({ path, label }: DocumentPreviewProps) => {
 
       <Modal visible={open} transparent animationType="fade" onRequestClose={() => setOpen(false)}>
         <View style={styles.modalOverlay}>
-          <TouchableOpacity style={styles.modalClose} onPress={() => setOpen(false)}>
+          <TouchableOpacity hitSlop={10} accessibilityRole="button" accessibilityLabel={translate('a11y.close')} style={styles.modalClose} onPress={() => setOpen(false)}>
             <FontAwesome5 name="times" size={22} color={colors.white} />
           </TouchableOpacity>
           {url ? <Image source={{ uri: url ?? undefined, headers: authHeader }} style={styles.fullImage} resizeMode="contain" /> : null}

@@ -1,17 +1,19 @@
 import React, { useMemo } from 'react';
-import { StyleSheet, Text, TextInput, TextInputProps, View } from 'react-native';
+import { StyleProp, StyleSheet, Text, TextInput, TextInputProps, View, ViewStyle } from 'react-native';
 import { radius, spacing, typography, useThemeColors } from '../../styles/theme';
 
 interface InputProps extends TextInputProps {
   label?: string;
   error?: string;
+  /** Style of the wrapper (e.g. `{ flex: 1, marginBottom: 0 }` when the input sits in a row). */
+  containerStyle?: StyleProp<ViewStyle>;
 }
 
-const Input = ({ label, error, style, ...rest }: InputProps) => {
+const Input = ({ label, error, style, containerStyle, ...rest }: InputProps) => {
   const colors = useThemeColors();
   const styles = useMemo(() => createStyles(colors), [colors]);
   return (
-    <View style={styles.container}>
+    <View style={[styles.container, containerStyle]}>
       {label ? <Text style={styles.label}>{label}</Text> : null}
       <TextInput
         style={[styles.input, error ? styles.inputError : null, style]}

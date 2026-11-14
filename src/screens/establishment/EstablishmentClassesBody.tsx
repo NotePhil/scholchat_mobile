@@ -2,7 +2,7 @@ import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { Alert, ScrollView, StyleSheet, Text, TouchableOpacity, View } from "react-native";
 import { FontAwesome5 } from "@expo/vector-icons";
 import { Badge, BottomSheet, Button, EmptyState, Input, LoadingSpinner } from "../../components/ui";
-import { colors, spacing, typography, useThemeColors } from "../../styles/theme";
+import { colors, spacing, typography, useThemeColors, shadow } from "../../styles/theme";
 import { classAdminService, establishmentService } from "../../services/api";
 import { classService } from "../../services/classService";
 import PromptSheet from "../../components/common/PromptSheet";
@@ -12,7 +12,7 @@ import { ClassEntity, Etablissement } from "../../types";
 import { useUser } from "../../context/UserContext";
 import { useUiStore } from "../../store/useUiStore";
 import { useMountedRef } from "../../hooks/useMountedRef";
-import { useT } from "../../i18n";
+import { useT, translate } from "../../i18n";
 import { getClassActionTexts, useClassActionConfirm } from "../../hooks/useClassActionConfirm";
 
 const STATUS_TONE: Record<string, "success" | "warning" | "danger" | "neutral"> = {
@@ -181,7 +181,7 @@ const EstablishmentClassesBody = ({ autoCreate }: EstablishmentClassesBodyProps)
     <View style={styles.container}>
       <View style={styles.header}>
         <Text style={styles.title}>Classes</Text>
-        <TouchableOpacity onPress={() => setShowCreate(true)} style={styles.addButton}>
+        <TouchableOpacity hitSlop={10} accessibilityRole="button" accessibilityLabel={translate('a11y.add')} onPress={() => setShowCreate(true)} style={styles.addButton}>
           <FontAwesome5 name="plus" size={14} color={colors.white} />
         </TouchableOpacity>
       </View>
@@ -221,7 +221,7 @@ const EstablishmentClassesBody = ({ autoCreate }: EstablishmentClassesBodyProps)
                     </>
                   )}
                   <TouchableOpacity style={styles.actionBtn} onPress={() => handleDelete(cls)}>
-                    <FontAwesome5 name="trash" size={14} color={colors.danger} />
+                    <FontAwesome5 name="trash-alt" size={14} color={colors.danger} />
                     <Text style={[styles.actionText, { color: colors.danger }]}>Supprimer</Text>
                   </TouchableOpacity>
                 </View>
@@ -405,11 +405,11 @@ const createStyles = (colors: ReturnType<typeof useThemeColors>) => StyleSheet.c
     marginTop: 20,
     marginBottom: spacing.md,
   },
-  title: { ...typography.h1, color: colors.text },
+  title: { ...typography.pageTitle, color: colors.text },
   addButton: { width: 36, height: 36, borderRadius: 18, backgroundColor: colors.primary, alignItems: "center", justifyContent: "center" },
   list: { flex: 1, paddingHorizontal: 16 },
   error: { color: colors.danger, marginBottom: spacing.md },
-  card: { backgroundColor: colors.surface, borderRadius: 12, padding: spacing.md, marginBottom: spacing.md },
+  card: { backgroundColor: colors.surface, borderRadius: 12, padding: spacing.md, marginBottom: spacing.md, ...shadow.card },
   cardHeader: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", marginBottom: spacing.xs },
   cardTitle: { ...typography.bodyBold, color: colors.text, flex: 1, marginRight: spacing.sm },
   cardMeta: { ...typography.caption, color: colors.textMuted },

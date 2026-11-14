@@ -10,10 +10,11 @@ import {
 } from 'react-native';
 import { FontAwesome5 } from '@expo/vector-icons';
 import { Badge, Button } from '../../../../components/ui';
-import { colors, radius, spacing, typography, useThemeColors } from '../../../../styles/theme';
+import { colors, radius, spacing, typography, useThemeColors, shadow } from '../../../../styles/theme';
 import { Cours } from './DashboardCoursBody';
 import { formatDate, formatDateTime } from '../../../../utils/dates';
 
+import { translate } from '../../../../i18n';
 export interface CourseDetailViewProps {
   cours: Cours;
   onBack: () => void;
@@ -53,7 +54,7 @@ export const CourseDetailView = ({
     <View style={styles.container}>
       {/* Header */}
       <View style={styles.header}>
-        <TouchableOpacity onPress={onBack} style={styles.backButton}>
+        <TouchableOpacity hitSlop={10} accessibilityRole="button" accessibilityLabel={translate('common.back')} onPress={onBack} style={styles.backButton}>
           <FontAwesome5 name="arrow-left" size={18} color={colors.text} />
         </TouchableOpacity>
         <View style={{ flex: 1 }}>
@@ -62,7 +63,7 @@ export const CourseDetailView = ({
             {cours.titre}
           </Text>
         </View>
-        <TouchableOpacity style={styles.headerShareBtn} onPress={handleShare}>
+        <TouchableOpacity hitSlop={10} accessibilityRole="button" accessibilityLabel={translate('a11y.share')} style={styles.headerShareBtn} onPress={handleShare}>
           <FontAwesome5 name="share-alt" size={15} color={colors.text} />
         </TouchableOpacity>
       </View>
@@ -160,17 +161,17 @@ export const CourseDetailView = ({
                   onPress={() => onProgram(cours)}
                   style={{ flex: 1, backgroundColor: colors.primary }}
                 />
-                <TouchableOpacity
+                <TouchableOpacity hitSlop={10} accessibilityRole="button" accessibilityLabel={translate('common.edit')}
                   style={styles.actionIconButton}
                   onPress={() => onEdit(cours)}
                 >
                   <FontAwesome5 name="edit" size={15} color={colors.primary} />
                 </TouchableOpacity>
-                <TouchableOpacity
+                <TouchableOpacity hitSlop={10} accessibilityRole="button" accessibilityLabel={translate('common.delete')}
                   style={[styles.actionIconButton, { borderColor: colors.danger }]}
                   onPress={() => onDelete(cours)}
                 >
-                  <FontAwesome5 name="trash" size={15} color={colors.danger} />
+                  <FontAwesome5 name="trash-alt" size={15} color={colors.danger} />
                 </TouchableOpacity>
               </View>
             </View>
@@ -198,7 +199,6 @@ export const CourseDetailView = ({
         {activeTab === 'docs' && (
           <View style={styles.card}>
             <Text style={styles.cardTitle}>Renseignements complémentaires</Text>
-            <DetailLine label="Identifiant" value={cours.id} />
             <DetailLine label="Statut" value={cours.etat} />
             <DetailLine label="Visibilité" value={cours.restriction || 'PUBLIC'} />
             <DetailLine label="Date de création" value={formatDateTime(cours.dateCreation)} />
@@ -270,6 +270,7 @@ const createStyles = (colors: ReturnType<typeof useThemeColors>) => StyleSheet.c
     borderColor: colors.border,
     padding: spacing.md,
     marginBottom: spacing.md,
+    ...shadow.card,
   },
   titleRow: { flexDirection: 'row', gap: spacing.md, marginBottom: spacing.md },
   courseIconBox: {

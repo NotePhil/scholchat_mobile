@@ -98,6 +98,8 @@ const FirstFramePlayer = ({
   const player = useVideoPlayer(source, (p) => {
     p.muted = true;
     p.loop = false;
+    // A thumbnail player must never hold the screen awake (the phone follows its own sleep timeout).
+    p.keepScreenOnWhilePlaying = false;
     p.currentTime = 0.5;
   });
   const cb = useRef({ onFrame, onDuration, onError });

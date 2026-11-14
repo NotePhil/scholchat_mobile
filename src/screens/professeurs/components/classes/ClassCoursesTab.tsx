@@ -3,7 +3,7 @@ import { StyleSheet, Text, TouchableOpacity, View } from "react-native";
 import { FontAwesome5 } from "@expo/vector-icons";
 import { useNavigation } from "@react-navigation/native";
 import { SectionState } from "../../../../components/common/LearningUI";
-import { radius, spacing, typography, useThemeColors } from "../../../../styles/theme";
+import { radius, spacing, typography, useThemeColors, shadow } from "../../../../styles/theme";
 import { learningService, programmeCoursId } from "../../../../services/api";
 import type { CoursResume, ExerciceStat } from "../../../../services/api";
 import { CoursProgramme, ExerciseProgramme } from "../../../../types";
@@ -375,6 +375,7 @@ const createStyles = (colors: ReturnType<typeof useThemeColors>) =>
       borderColor: colors.border,
       padding: spacing.md,
       gap: spacing.sm,
+      ...shadow.card,
     },
     header: { flexDirection: "row", alignItems: "center", gap: spacing.sm },
     title: { ...typography.bodyBold, fontSize: 16, color: colors.text },

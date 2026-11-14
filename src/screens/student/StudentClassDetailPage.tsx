@@ -5,7 +5,8 @@ import { LinearGradient } from "expo-linear-gradient";
 import { useNavigation } from "@react-navigation/native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { CountPill, SectionState } from "../../components/common/LearningUI";
-import { radius, spacing, typography, useThemeColors } from "../../styles/theme";
+import { radius, spacing, typography, useThemeColors, gradients, shadow } from "../../styles/theme";
+import { useThemeStore } from "../../store/useThemeStore";
 import { learningService, liveSessionService } from "../../services/api";
 import type { CoursResume, EleveProgression } from "../../services/api";
 import { ClassEntity, CoursProgramme } from "../../types";
@@ -38,11 +39,12 @@ interface Props {
   readOnly?: boolean;
 }
 
-const STATUS_STYLE: Record<string, { color: string; bg: string; icon: string; label: TranslationKey }> = {
-  PLANIFIE: { color: "#1e40af", bg: "rgba(59,130,246,0.14)", icon: "clock", label: "studentClasses.statusPlanned" },
-  EN_COURS: { color: "#15803d", bg: "rgba(34,197,94,0.14)", icon: "play-circle", label: "studentClasses.statusLive" },
-  TERMINE: { color: "#6b7280", bg: "rgba(107,114,128,0.14)", icon: "check-circle", label: "studentClasses.statusDone" },
-  ANNULE: { color: "#b91c1c", bg: "rgba(239,68,68,0.14)", icon: "exclamation-circle", label: "studentClasses.statusCancelled" },
+const STATUS_STYLE: Record<string, { color: string; colorDark: string; bg: string; icon: string; label: TranslationKey }> = {
+  // colorDark: the light-theme text colours are too dark to read on a dark card.
+  PLANIFIE: { color: "#1e40af", colorDark: "#93C5FD", bg: "rgba(59,130,246,0.14)", icon: "clock", label: "studentClasses.statusPlanned" },
+  EN_COURS: { color: "#15803d", colorDark: "#86EFAC", bg: "rgba(34,197,94,0.14)", icon: "play-circle", label: "studentClasses.statusLive" },
+  TERMINE: { color: "#6b7280", colorDark: "#CBD5E1", bg: "rgba(107,114,128,0.14)", icon: "check-circle", label: "studentClasses.statusDone" },
+  ANNULE: { color: "#b91c1c", colorDark: "#FCA5A5", bg: "rgba(239,68,68,0.14)", icon: "exclamation-circle", label: "studentClasses.statusCancelled" },
 };
 
 const fmtWhen = (d?: string | null, fallback = "") =>
@@ -238,8 +240,8 @@ const StudentClassDetailPage = ({ classe, onBack, learnerId, learnerName, readOn
         keyboardShouldPersistTaps="handled"
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => load("refresh")} colors={[colors.primary]} tintColor={colors.primary} />}
       >
-        <LinearGradient colors={["#2563eb", "#4f46e5"]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={styles.hero}>
-          <TouchableOpacity
+        <LinearGradient colors={gradients.primary} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={styles.hero}>
+          <TouchableOpacity hitSlop={10}
             style={styles.backBtn}
             onPress={selected ? () => setSelected(null) : onBack}
             activeOpacity={0.7}
@@ -369,6 +371,7 @@ const LearnerCoursePage = ({
   onJoinLive: (coursId: string) => void;
 }) => {
   const colors = useThemeColors();
+  const sessionDark = useThemeStore((st) => st.mode === "dark");
   const styles = useMemo(() => createStyles(colors), [colors]);
   const { t } = useT();
   const navigation = useNavigation<any>();
@@ -450,7 +453,8 @@ const LearnerCoursePage = ({
         <View style={styles.card}>
           <Text style={styles.sectionTitle}>{t("learning.classCourses.sessions")}</Text>
           {sorted.map((s) => {
-            const st = STATUS_STYLE[s.etatCoursProgramme ?? ""] ?? STATUS_STYLE.PLANIFIE;
+            const stBase = STATUS_STYLE[s.etatCoursProgramme ?? ""] ?? STATUS_STYLE.PLANIFIE;
+            const st = { ...stBase, color: sessionDark ? stBase.colorDark : stBase.color };
             const live = s.etatCoursProgramme === "EN_COURS";
             return (
               <View key={s.id} style={styles.sessionRow}>
@@ -590,7 +594,7 @@ const createStyles = (colors: ReturnType<typeof useThemeColors>) =>
     segBtn: { flex: 1, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6, paddingVertical: 9, borderRadius: radius.sm },
     segBtnOn: { backgroundColor: colors.primary },
     segText: { ...typography.captionBold, color: colors.textMuted },
-    card: { backgroundColor: colors.surface, borderRadius: radius.md, borderWidth: 1, borderColor: colors.border, padding: spacing.md, gap: spacing.sm },
+    card: { backgroundColor: colors.surface, borderRadius: radius.md, borderWidth: 1, borderColor: colors.border, padding: spacing.md, gap: spacing.sm, ...shadow.card },
     liveCard: { borderColor: "#4ade80", borderWidth: 2 },
     liveDot: { width: 8, height: 8, borderRadius: 4, backgroundColor: "#22c55e" },
     liveLabel: { ...typography.captionBold, color: "#15803d", textTransform: "uppercase", letterSpacing: 1 },

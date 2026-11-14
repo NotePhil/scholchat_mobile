@@ -2,7 +2,7 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { FontAwesome5 } from '@expo/vector-icons';
 import { BottomSheet, Button } from '../../components/ui';
-import { colors, spacing, typography, useThemeColors } from '../../styles/theme';
+import { colors, shadow, spacing, typography, useThemeColors } from '../../styles/theme';
 import { confirmLogout } from '../../utils/confirmLogout';
 import { useT } from '../../i18n';
 
@@ -61,7 +61,7 @@ const QuickActionsSheet = ({ visible, onClose, onSelectTab, onLogout, items, sub
     <BottomSheet visible={visible} onClose={onClose} title={t('nav.quickActions')}>
       <View style={styles.grid}>
         {activeItems.map((item, index) => (
-          <TouchableOpacity key={`${item.label}-${index}`} style={styles.cell} onPress={() => handlePress(item)}>
+          <TouchableOpacity key={`${item.label}-${index}`} style={styles.cell} onPress={() => handlePress(item)} activeOpacity={0.7} accessibilityRole="button" accessibilityLabel={item.label}>
             <View style={[styles.iconChip, { backgroundColor: item.color }]}>
               <FontAwesome5 name={item.icon} size={16} color={themeColors.white} />
             </View>
@@ -71,7 +71,7 @@ const QuickActionsSheet = ({ visible, onClose, onSelectTab, onLogout, items, sub
           </TouchableOpacity>
         ))}
         {submenuKey ? (
-          <TouchableOpacity style={styles.cell} onPress={() => setSubmenuKey(null)}>
+          <TouchableOpacity style={styles.cell} onPress={() => setSubmenuKey(null)} activeOpacity={0.7} accessibilityRole="button" accessibilityLabel={t('common.back')}>
             <View style={[styles.iconChip, { backgroundColor: themeColors.gray }]}>
               <FontAwesome5 name="arrow-left" size={16} color={themeColors.white} />
             </View>
@@ -88,13 +88,19 @@ const QuickActionsSheet = ({ visible, onClose, onSelectTab, onLogout, items, sub
 };
 
 const createStyles = (colors: ReturnType<typeof useThemeColors>) => StyleSheet.create({
-  grid: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm, marginTop: spacing.sm },
+  // Three equal columns filling the sheet's width (31.5% × 3 + two 8pt gaps), no empty strip on the right.
+  grid: { flexDirection: 'row', flexWrap: 'wrap', columnGap: spacing.sm, rowGap: spacing.md, marginTop: spacing.sm, paddingBottom: spacing.xs },
   cell: {
-    width: '30%',
+    width: '31.5%',
     alignItems: 'center',
-    paddingVertical: spacing.sm,
+    paddingVertical: spacing.md,
     borderRadius: 16,
-    backgroundColor: colors.background,
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: colors.border,
+    ...shadow.sm,
+    // surfaceElevated, not background: in dark mode `background` is darker than the sheet, which
+    // made the cells look like holes instead of tiles.
+    backgroundColor: colors.surfaceElevated,
   },
   iconChip: {
     width: 44,

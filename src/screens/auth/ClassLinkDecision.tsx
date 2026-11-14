@@ -3,7 +3,7 @@ import { SafeAreaView, StyleSheet, Text, View } from 'react-native';
 import { useRoute } from '@react-navigation/native';
 import { FontAwesome5 } from '@expo/vector-icons';
 import { Button } from '../../components/ui';
-import { spacing, typography, useThemeColors } from '../../styles/theme';
+import { spacing, typography, useThemeColors, shadow } from '../../styles/theme';
 import { establishmentService } from '../../services/api';
 import { TranslationKey, useT } from '../../i18n';
 import { getClassActionTexts } from '../../hooks/useClassActionConfirm';
@@ -137,7 +137,7 @@ const ClassLinkDecision = ({ action }: Props) => {
 
 const createStyles = (colors: ReturnType<typeof useThemeColors>) => StyleSheet.create({
   container: { flex: 1, backgroundColor: colors.background, justifyContent: 'center', padding: spacing.xl },
-  card: { backgroundColor: colors.surface, borderRadius: 16, padding: spacing.xl },
+  card: { backgroundColor: colors.surface, borderRadius: 16, padding: spacing.xl, ...shadow.card },
   center: { alignItems: 'center' },
   title: { ...typography.h2, color: colors.text, marginTop: spacing.md, marginBottom: spacing.sm, textAlign: 'center' },
   message: { ...typography.body, color: colors.textMuted, textAlign: 'center' },

@@ -56,7 +56,7 @@ const VideoViewerModal = ({ file, onClose }: { file: OpenableFile | null; onClos
     >
       <View style={[styles.container, { paddingTop: insets.top, paddingBottom: insets.bottom }]} testID="video-viewer-modal">
         <View style={styles.header}>
-          <TouchableOpacity onPress={onClose} style={styles.close} accessibilityLabel={t('fileViewer.close')}>
+          <TouchableOpacity hitSlop={10} onPress={onClose} style={styles.close} accessibilityLabel={t('fileViewer.close')}>
             <FontAwesome5 name="times" size={20} color="#FFFFFF" />
           </TouchableOpacity>
           <Text style={styles.title} numberOfLines={1}>

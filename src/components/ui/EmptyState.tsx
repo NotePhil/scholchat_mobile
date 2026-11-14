@@ -17,7 +17,7 @@ const EmptyState = ({ icon = 'inbox', title, message, actionLabel, onAction }: E
   const styles = useMemo(() => createStyles(colors), [colors]);
   return (
     <View style={styles.container}>
-      <FontAwesome5 name={icon} size={40} color={colors.grayLight} />
+      <FontAwesome5 name={icon} size={40} color={colors.textLight} />
       <Text style={styles.title}>{title}</Text>
       {message ? <Text style={styles.message}>{message}</Text> : null}
       {actionLabel && onAction ? (

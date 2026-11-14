@@ -4,6 +4,7 @@ import { FontAwesome5 } from "@expo/vector-icons";
 import { useThemeStore } from "../../../../store/useThemeStore";
 import { ClassEntity } from "../../../../types";
 
+import { shadow } from "../../../../styles/theme";
 export type AccessRequestRole = "eleve" | "parent";
 
 interface AccessRequestModalProps {
@@ -51,7 +52,7 @@ const AccessRequestModal = ({
         <View style={styles.dialog}>
           <View style={styles.header}>
             <Text style={styles.title}>Demande d'Accès</Text>
-            <TouchableOpacity onPress={onCancel} style={styles.closeBtn} accessibilityLabel="Fermer">
+            <TouchableOpacity hitSlop={10} onPress={onCancel} style={styles.closeBtn} accessibilityLabel="Fermer">
               <FontAwesome5 name="times-circle" size={20} color="#6B7280" />
             </TouchableOpacity>
           </View>
@@ -124,7 +125,7 @@ const createStyles = (isDark: boolean) => {
       justifyContent: "center",
       padding: 16,
     },
-    dialog: { backgroundColor: card, borderRadius: 12, padding: 24, maxHeight: "90%" },
+    dialog: { backgroundColor: card, borderRadius: 12, padding: 24, maxHeight: "90%", ...shadow.hero },
     header: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginBottom: 16 },
     title: { fontSize: 20, fontWeight: "800", color: text, flex: 1 },
     closeBtn: { padding: 4 },

@@ -16,12 +16,13 @@ import { FontAwesome5 } from "@expo/vector-icons";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import * as DocumentPicker from "expo-document-picker";
 import { BottomSheet, LoadingSpinner } from "../../../../components/ui";
-import { useThemeColors } from "../../../../styles/theme";
+import { useThemeColors, gradients } from "../../../../styles/theme";
 import { useThemeStore } from "../../../../store/useThemeStore";
 import { exerciseService, matiereService, mediaService, questionService } from "../../../../services/api";
 import { useUser } from "../../../../context/UserContext";
 import { ChoixReponse, Exercise, Matiere } from "../../../../types";
 
+import { translate } from "../../../../i18n";
 // LinearGradient via expo-linear-gradient (safe fallback to View if unavailable)
 let LinearGradient: any;
 try {
@@ -380,7 +381,7 @@ const MultiSelectField = ({
             selected.map((o) => (
               <View key={o.value} style={styles.multiChip}>
                 <Text style={styles.multiChipText} numberOfLines={1}>{o.label}</Text>
-                <TouchableOpacity onPress={() => toggle(o.value)} hitSlop={{ top: 8, bottom: 8, left: 6, right: 6 }}>
+                <TouchableOpacity accessibilityRole="button" accessibilityLabel={translate('a11y.remove')} onPress={() => toggle(o.value)} hitSlop={{ top: 8, bottom: 8, left: 6, right: 6 }}>
                   <FontAwesome5 name="times" size={9} color={palette.sub} />
                 </TouchableOpacity>
               </View>
@@ -390,7 +391,7 @@ const MultiSelectField = ({
         {loading ? (
           <ActivityIndicator size="small" color="#4F46E5" />
         ) : values.length > 0 ? (
-          <TouchableOpacity onPress={() => onChange([])} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}>
+          <TouchableOpacity accessibilityRole="button" accessibilityLabel={translate('a11y.clear')} onPress={() => onChange([])} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}>
             <FontAwesome5 name="times-circle" size={13} color={palette.muted} solid />
           </TouchableOpacity>
         ) : (
@@ -518,7 +519,7 @@ const AnswerBuilder = ({
           {choix.map((c, i) => (
             <View key={i} style={styles.choiceRow}>
               <View style={{ gap: 2 }}>
-                <TouchableOpacity
+                <TouchableOpacity accessibilityRole="button" accessibilityLabel={translate('a11y.moveUp')}
                   onPress={() => moveChoix(i, -1)}
                   disabled={i === 0}
                   style={[styles.moveBtn, i === 0 && { opacity: 0.3 }]}
@@ -526,7 +527,7 @@ const AnswerBuilder = ({
                 >
                   <FontAwesome5 name="arrow-up" size={10} color={palette.sub} />
                 </TouchableOpacity>
-                <TouchableOpacity
+                <TouchableOpacity accessibilityRole="button" accessibilityLabel={translate('a11y.moveDown')}
                   onPress={() => moveChoix(i, 1)}
                   disabled={i === choix.length - 1}
                   style={[styles.moveBtn, i === choix.length - 1 && { opacity: 0.3 }]}
@@ -554,8 +555,8 @@ const AnswerBuilder = ({
                 style={{ flex: 1, paddingVertical: 8 }}
               />
               {choix.length > 2 && (
-                <TouchableOpacity onPress={() => removeChoix(i)} style={styles.iconBtn}>
-                  <FontAwesome5 name="trash" size={13} color="#F87171" />
+                <TouchableOpacity hitSlop={10} accessibilityRole="button" accessibilityLabel={translate('common.delete')} onPress={() => removeChoix(i)} style={styles.iconBtn}>
+                  <FontAwesome5 name="trash-alt" size={13} color="#F87171" />
                 </TouchableOpacity>
               )}
             </View>
@@ -741,8 +742,8 @@ const QuestionMediaAttachments = ({
                     <Text style={styles.mediaDocName} numberOfLines={2}>{m.fileName}</Text>
                   </View>
                 )}
-                <TouchableOpacity style={styles.mediaRemove} onPress={() => removeMedia(i)}>
-                  <FontAwesome5 name="trash" size={9} color="#FFFFFF" />
+                <TouchableOpacity hitSlop={10} accessibilityRole="button" accessibilityLabel={translate('common.delete')} style={styles.mediaRemove} onPress={() => removeMedia(i)}>
+                  <FontAwesome5 name="trash-alt" size={9} color="#FFFFFF" />
                 </TouchableOpacity>
               </View>
             );
@@ -999,10 +1000,12 @@ export const CreateExerciseView = ({ onBack, onCreated, onUpdated, editingExerci
               : questionService.create(id, buildQuestionPayload(q))
           )
         );
-        const failed = results.filter((r) => r.status === "rejected");
+        const failed = results.filter((r) => r.status === "rejected") as PromiseRejectedResult[];
+        // Server reason (e.g. no new question once students have answered the exercise).
+        const reason = failed[0]?.reason instanceof Error ? ` ${failed[0].reason.message}` : "";
         const msg =
           failed.length > 0
-            ? `Exercice mis à jour, mais ${failed.length} question${failed.length > 1 ? "s n'ont" : " n'a"} pas pu être enregistrée${failed.length > 1 ? "s" : ""}.`
+            ? `Exercice mis à jour, mais ${failed.length} question${failed.length > 1 ? "s n'ont" : " n'a"} pas pu être enregistrée${failed.length > 1 ? "s" : ""}.${reason}`
             : "Exercice mis à jour avec succès";
         if (onUpdated) onUpdated(id, msg, failed.length > 0);
         else onCreated(msg, failed.length > 0);
@@ -1041,8 +1044,8 @@ export const CreateExerciseView = ({ onBack, onCreated, onUpdated, editingExerci
           showsVerticalScrollIndicator={false}
         >
           {/* Header band */}
-          <LinearGradient colors={["#1A3A5C", "#2D6A9F"]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.hero}>
-            <TouchableOpacity style={styles.heroBack} onPress={onBack} accessibilityLabel="Retour">
+          <LinearGradient colors={gradients.navy} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.hero}>
+            <TouchableOpacity hitSlop={10} style={styles.heroBack} onPress={onBack} accessibilityLabel="Retour">
               <FontAwesome5 name="arrow-left" size={15} color="#FFFFFF" />
             </TouchableOpacity>
             <View style={styles.heroIcon}>
@@ -1065,7 +1068,7 @@ export const CreateExerciseView = ({ onBack, onCreated, onUpdated, editingExerci
             <View style={styles.errorBox}>
               <FontAwesome5 name="times-circle" size={14} color={palette.errorText} solid style={{ marginTop: 2 }} />
               <Text style={styles.errorBoxText}>{error}</Text>
-              <TouchableOpacity onPress={() => setError("")} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}>
+              <TouchableOpacity accessibilityRole="button" accessibilityLabel={translate('a11y.dismiss')} onPress={() => setError("")} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}>
                 <FontAwesome5 name="times" size={12} color={palette.sub} />
               </TouchableOpacity>
             </View>
@@ -1230,8 +1233,8 @@ export const CreateExerciseView = ({ onBack, onCreated, onUpdated, editingExerci
                             </Text>
                           </View>
                         </View>
-                        <TouchableOpacity onPress={() => handleRemoveQuestion(i)} style={styles.iconBtn} hitSlop={{ top: 6, bottom: 6, left: 6, right: 6 }}>
-                          <FontAwesome5 name="trash" size={12} color="#F87171" />
+                        <TouchableOpacity accessibilityRole="button" accessibilityLabel={translate('common.delete')} onPress={() => handleRemoveQuestion(i)} style={styles.iconBtn} hitSlop={{ top: 6, bottom: 6, left: 6, right: 6 }}>
+                          <FontAwesome5 name="trash-alt" size={12} color="#F87171" />
                         </TouchableOpacity>
                       </TouchableOpacity>
                     );
@@ -1261,7 +1264,7 @@ export const CreateExerciseView = ({ onBack, onCreated, onUpdated, editingExerci
               <View style={styles.builderField}>
                 <Text style={styles.smallLabel}>Points</Text>
                 <View style={styles.pointsRow}>
-                  <TouchableOpacity style={styles.stepBtn} onPress={() => stepPoints(-1)}>
+                  <TouchableOpacity hitSlop={10} accessibilityRole="button" accessibilityLabel={translate('a11y.decrease')} style={styles.stepBtn} onPress={() => stepPoints(-1)}>
                     <FontAwesome5 name="minus" size={10} color={palette.label} />
                   </TouchableOpacity>
                   <FormInput
@@ -1279,7 +1282,7 @@ export const CreateExerciseView = ({ onBack, onCreated, onUpdated, editingExerci
                     keyboardType="decimal-pad"
                     style={{ flex: 1, textAlign: "center", paddingVertical: 8 }}
                   />
-                  <TouchableOpacity style={styles.stepBtn} onPress={() => stepPoints(1)}>
+                  <TouchableOpacity hitSlop={10} accessibilityRole="button" accessibilityLabel={translate('a11y.increase')} style={styles.stepBtn} onPress={() => stepPoints(1)}>
                     <FontAwesome5 name="plus" size={10} color={palette.label} />
                   </TouchableOpacity>
                 </View>
@@ -1336,7 +1339,7 @@ export const CreateExerciseView = ({ onBack, onCreated, onUpdated, editingExerci
                 <Text style={styles.tipsTitle}>Conseils</Text>
               </View>
               <Text style={styles.tipsText}>
-                ① Choisissez le <Text style={styles.bold}>niveau</Text> correspondant à l'enum backend (Collège, Lycée…).
+                ① Choisissez le <Text style={styles.bold}>niveau</Text> de l'exercice (Collège, Lycée…).
               </Text>
               <Text style={styles.tipsText}>
                 ② Dans le constructeur : sélectionnez le <Text style={styles.bold}>type</Text>, définissez les{" "}

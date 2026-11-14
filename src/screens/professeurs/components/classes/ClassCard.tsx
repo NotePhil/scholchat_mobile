@@ -132,7 +132,7 @@ const ClassCard = ({ classItem, pendingRequestsCount, programmationsCount, onMan
           <FontAwesome5 name="sign-in-alt" size={16} color="#FFFFFF" />
           <Text style={styles.enterText}>{t("profClasses.card.enter")}</Text>
         </TouchableOpacity>
-        <TouchableOpacity
+        <TouchableOpacity hitSlop={10}
           style={styles.moreBtn}
           onPress={() => onMore(classItem)}
           activeOpacity={0.85}

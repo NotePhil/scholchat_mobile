@@ -5,7 +5,7 @@ import { useNavigation } from '@react-navigation/native';
 import { Badge, BottomSheet, Button, EmptyState, Input, LoadingSpinner } from '../../../../components/ui';
 import DateTimeField from '../../../../components/common/DateTimeField';
 import PromptSheet from '../../../../components/common/PromptSheet';
-import { colors, radius, spacing, typography, useThemeColors } from '../../../../styles/theme';
+import { colors, radius, spacing, typography, useThemeColors, shadow } from '../../../../styles/theme';
 import { classService } from '../../../../services/classService';
 import { accederService, coursProgrammerService } from '../../../../services/api';
 import { useUser } from '../../../../context/UserContext';
@@ -341,7 +341,7 @@ const CoursProgrammerModal = ({ visible, onClose, onScheduled, coursList, initia
                           <QuickAction icon="ban" label="Annuler" color={colors.warning} onPress={() => setCancellingItem(item)} />
                         </>
                       ) : null}
-                      <QuickAction icon="trash" label="Supprimer" color={colors.danger} onPress={() => handleDelete(item)} busy={busyId === item.id} />
+                      <QuickAction icon="trash-alt" label="Supprimer" color={colors.danger} onPress={() => handleDelete(item)} busy={busyId === item.id} />
                     </View>
                   </TouchableOpacity>
                 );
@@ -547,7 +547,7 @@ const createStyles = (colors: ReturnType<typeof useThemeColors>) => StyleSheet.c
   newButtonText: { ...typography.bodyBold, color: colors.white },
   list: { maxHeight: 360 },
   error: { color: colors.danger, marginBottom: spacing.md },
-  card: { backgroundColor: colors.surface, borderRadius: radius.md, borderWidth: 1, borderColor: colors.border, padding: spacing.md, marginBottom: spacing.sm },
+  card: { backgroundColor: colors.surface, borderRadius: radius.md, borderWidth: 1, borderColor: colors.border, padding: spacing.md, marginBottom: spacing.sm, ...shadow.card },
   cardHeader: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, marginBottom: spacing.xs },
   cardTitle: { ...typography.bodyBold, color: colors.text, flex: 1 },
   cardMeta: { ...typography.caption, color: colors.textMuted },

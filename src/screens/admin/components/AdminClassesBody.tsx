@@ -6,7 +6,7 @@ import PromptSheet from "../../../components/common/PromptSheet";
 import PaymentModal from "../../../components/common/PaymentModal";
 import ClassDetails from "../../professeurs/components/classes/ClassDetails";
 import { UIClass, enrichClassForDetails } from "../../professeurs/components/classes/DashboardClassesBody";
-import { colors, radius, shadow, spacing, typography, useThemeColors } from "../../../styles/theme";
+import { colors, radius, shadow, spacing, typography, useThemeColors, useThemeGradients } from "../../../styles/theme";
 import { classAdminService, establishmentService, offerService } from "../../../services/api";
 import { classService } from "../../../services/classService";
 import CreateClassSheet from "./CreateClassSheet";
@@ -15,7 +15,7 @@ import { useUser } from "../../../context/UserContext";
 import { ClassEntity, Etablissement, Offre } from "../../../types";
 import { useUiStore } from "../../../store/useUiStore";
 import { useMountedRef } from "../../../hooks/useMountedRef";
-import { useT } from "../../../i18n";
+import { useT, translate } from "../../../i18n";
 import { getClassActionTexts, useClassActionConfirm } from "../../../hooks/useClassActionConfirm";
 
 // LinearGradient with safe fallback
@@ -36,15 +36,27 @@ const calculerReduction = (offre: Offre | null): number | null => {
   return 1 - o.prixAnnuel / prixMensualiseSurAnnee;
 };
 
+/** Readable label of a class state (the raw enum must not reach the screen). */
+const STATUS_LABEL: Record<string, string> = {
+  ACTIF: "Actif",
+  ACTIVE: "Actif",
+  APPROVED: "Actif",
+  INACTIF: "Inactif",
+  INACTIVE: "Inactif",
+  PENDING: "En attente",
+  EN_ATTENTE: "En attente",
+  EN_ATTENTE_APPROBATION: "En attente",
+};
+
 const STATUS_TONE: Record<string, "success" | "warning" | "danger" | "neutral"> = {
   ACTIVE: "success", APPROVED: "success", PENDING: "warning", EN_ATTENTE: "warning", REJECTED: "danger", REJETEE: "danger",
 };
 
 const STATUS_GRADIENT: Record<string, string[]> = {
-  ACTIVE: ["#10B981", "#059669"],
-  APPROVED: ["#10B981", "#059669"],
-  PENDING: ["#F59E0B", "#D97706"],
-  EN_ATTENTE: ["#F59E0B", "#D97706"],
+  ACTIVE: ["#059669", "#047857"],
+  APPROVED: ["#059669", "#047857"],
+  PENDING: ["#D97706", "#B45309"],
+  EN_ATTENTE: ["#D97706", "#B45309"],
   REJECTED: ["#EF4444", "#DC2626"],
   REJETEE: ["#EF4444", "#DC2626"],
 };
@@ -61,6 +73,7 @@ interface AdminClassesBodyProps {
 
 const AdminClassesBody = ({ autoCreate }: AdminClassesBodyProps) => {
   const colors = useThemeColors();
+  const themeGradients = useThemeGradients();
   const styles = useMemo(() => createStyles(colors), [colors]);
   const { user } = useUser();
   const [classes, setClasses] = useState<ClassEntity[]>([]);
@@ -184,7 +197,7 @@ const AdminClassesBody = ({ autoCreate }: AdminClassesBodyProps) => {
   return (
     <View style={styles.container}>
       {/* Page Header */}
-      <LinearGradient colors={[colors.heroStart, colors.heroMid]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.pageHeader}>
+      <LinearGradient colors={themeGradients.hero} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.pageHeader}>
         <View style={styles.headerLeft}>
           <Text style={styles.pageTitle}>Classes</Text>
           <View style={styles.headerMetaRow}>
@@ -193,12 +206,12 @@ const AdminClassesBody = ({ autoCreate }: AdminClassesBodyProps) => {
             </View>
             {pendingCount > 0 && (
               <View style={[styles.headerBadge, styles.headerBadgeWarning]}>
-                <Text style={[styles.headerBadgeText, { color: colors.warningDark }]}>{pendingCount} en attente</Text>
+                <Text style={[styles.headerBadgeText, { color: colors.warning }]}>{pendingCount} en attente</Text>
               </View>
             )}
           </View>
         </View>
-        <TouchableOpacity style={styles.addFab} onPress={() => setShowCreate(true)}>
+        <TouchableOpacity hitSlop={10} accessibilityRole="button" accessibilityLabel={translate('a11y.add')} style={styles.addFab} onPress={() => setShowCreate(true)}>
           <FontAwesome5 name="plus" size={16} color={colors.white} />
         </TouchableOpacity>
       </LinearGradient>
@@ -207,7 +220,7 @@ const AdminClassesBody = ({ autoCreate }: AdminClassesBodyProps) => {
       <View style={styles.searchWrap}>
         <View style={styles.searchRow}>
           <FontAwesome5 name="search" size={13} color={colors.textMuted} style={styles.searchIcon} />
-          <Input placeholder="Rechercher une classe..." value={searchTerm} onChangeText={setSearchTerm} style={styles.searchInput} />
+          <Input placeholder="Rechercher une classe..." value={searchTerm} onChangeText={setSearchTerm} containerStyle={{ flex: 1, marginBottom: 0 }} style={styles.searchInput} />
         </View>
       </View>
 
@@ -239,9 +252,8 @@ const AdminClassesBody = ({ autoCreate }: AdminClassesBodyProps) => {
                       <Text style={styles.cardTitle} numberOfLines={1}>{cls.nom ?? "Classe sans nom"}</Text>
                       {cls.niveau ? <Text style={styles.cardNiveau}>{cls.niveau}</Text> : null}
                     </View>
-                    <Badge label={etat} tone={STATUS_TONE[etatUpper] ?? "neutral"} />
+                    <Badge label={STATUS_LABEL[etatUpper] ?? etat} tone={STATUS_TONE[etatUpper] ?? "neutral"} />
                   </View>
-//ok
                   {/* Establishment */}
                   {cls.etablissement?.nom ? (
                     <View style={styles.metaRow}>
@@ -260,7 +272,7 @@ const AdminClassesBody = ({ autoCreate }: AdminClassesBodyProps) => {
                         <ActionChip icon="times" label="Rejeter" color={colors.danger} onPress={() => handleReject(cls)} />
                       </>
                     )}
-                    <ActionChip icon="trash" label="Supprimer" color={colors.danger} onPress={() => handleDelete(cls)} />
+                    <ActionChip icon="trash-alt" label="Supprimer" color={colors.danger} onPress={() => handleDelete(cls)} />
                   </View>
                 </View>
               </TouchableOpacity>
@@ -379,7 +391,7 @@ const createStyles = (colors: ReturnType<typeof useThemeColors>) => StyleSheet.c
   searchWrap: { paddingHorizontal: 16, marginBottom: 8 },
   searchRow: { flexDirection: "row", alignItems: "center", backgroundColor: colors.surface, borderRadius: radius.lg, borderWidth: 1, borderColor: colors.border, paddingLeft: 12, ...shadow.sm },
   searchIcon: { marginRight: 6 },
-  searchInput: { flex: 1, borderWidth: 0, shadowOpacity: 0, backgroundColor: "transparent" },
+  searchInput: { borderWidth: 0, shadowOpacity: 0, backgroundColor: "transparent", paddingVertical: 10 },
 
   list: { flex: 1, paddingHorizontal: 16 },
   errorBox: { backgroundColor: colors.dangerLight, borderRadius: radius.md, padding: spacing.md, marginBottom: spacing.md },
@@ -425,7 +437,7 @@ const createStyles = (colors: ReturnType<typeof useThemeColors>) => StyleSheet.c
   periodBtnActive: { backgroundColor: colors.primary, borderColor: colors.primary },
   periodBtnText: { ...typography.caption, color: colors.text, fontWeight: "600" },
   periodBtnTextActive: { color: colors.white },
-  reductionText: { ...typography.caption, color: colors.successDark, backgroundColor: colors.successLight, borderWidth: 1, borderColor: colors.successLight, borderRadius: 8, padding: spacing.sm, marginTop: spacing.sm, fontWeight: "700" },
+  reductionText: { ...typography.caption, color: colors.successText, backgroundColor: colors.successLight, borderWidth: 1, borderColor: colors.successLight, borderRadius: 8, padding: spacing.sm, marginTop: spacing.sm, fontWeight: "700" },
 });
 
 export default AdminClassesBody;

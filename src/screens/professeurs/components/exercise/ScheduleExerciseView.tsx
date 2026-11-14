@@ -15,7 +15,7 @@ import DateTimePicker from '@react-native-community/datetimepicker';
 import { FontAwesome5 } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { BottomSheet, LoadingSpinner } from '../../../../components/ui';
-import { useThemeColors } from '../../../../styles/theme';
+import { useThemeColors, gradients, shadow as themeShadow } from '../../../../styles/theme';
 import { useThemeStore } from '../../../../store/useThemeStore';
 import { classService } from '../../../../services/classService';
 import {
@@ -373,7 +373,7 @@ const DateTimeInput = ({
           {current ? `${current.toLocaleDateString('fr-FR')} ${fmtTime(value)}` : 'JJ/MM/AAAA HH:mm'}
         </Text>
         {current ? (
-          <TouchableOpacity onPress={() => onChange('')} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}>
+          <TouchableOpacity accessibilityRole="button" accessibilityLabel={translate('a11y.clear')} onPress={() => onChange('')} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}>
             <FontAwesome5 name="times-circle" size={14} color={muted} />
           </TouchableOpacity>
         ) : (
@@ -399,7 +399,7 @@ const DateTimeInput = ({
             }}
             activeOpacity={0.85}
           >
-            <LinearGradient colors={['#7C3AED', '#DB2777']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={styles.primaryBtn}>
+            <LinearGradient colors={gradients.accent} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={styles.primaryBtn}>
               <Text style={styles.primaryBtnText}>Valider</Text>
             </LinearGradient>
           </TouchableOpacity>
@@ -848,7 +848,7 @@ export const ScheduleExerciseView = ({
         <View style={[styles.banner, styles.bannerSuccess]}>
           <FontAwesome5 name="check-circle" size={14} color="#22C55E" solid />
           <Text style={[styles.bannerText, { color: isDark ? '#86EFAC' : '#15803D' }]}>{success}</Text>
-          <TouchableOpacity onPress={() => setSuccess('')} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}>
+          <TouchableOpacity accessibilityRole="button" accessibilityLabel={translate('a11y.dismiss')} onPress={() => setSuccess('')} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}>
             <FontAwesome5 name="times" size={12} color="#4ADE80" />
           </TouchableOpacity>
         </View>
@@ -857,7 +857,7 @@ export const ScheduleExerciseView = ({
         <View style={[styles.banner, styles.bannerError]}>
           <FontAwesome5 name="exclamation-circle" size={14} color="#EF4444" />
           <Text style={[styles.bannerText, { color: isDark ? '#FCA5A5' : '#B91C1C' }]}>{error}</Text>
-          <TouchableOpacity onPress={() => setError('')} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}>
+          <TouchableOpacity accessibilityRole="button" accessibilityLabel={translate('a11y.dismiss')} onPress={() => setError('')} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}>
             <FontAwesome5 name="times" size={12} color="#F87171" />
           </TouchableOpacity>
         </View>
@@ -866,9 +866,9 @@ export const ScheduleExerciseView = ({
   );
 
   const renderListHeader = () => (
-    <LinearGradient colors={['#2563EB', '#4338CA']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={styles.heroCard}>
+    <LinearGradient colors={gradients.primary} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={styles.heroCard}>
       <View style={styles.heroRow}>
-        <TouchableOpacity style={styles.heroBack} onPress={onBack} accessibilityLabel="Retour">
+        <TouchableOpacity hitSlop={10} style={styles.heroBack} onPress={onBack} accessibilityLabel="Retour">
           <FontAwesome5 name="arrow-left" size={13} color="#FFFFFF" />
         </TouchableOpacity>
         <View style={styles.heroIcon}>
@@ -910,19 +910,19 @@ export const ScheduleExerciseView = ({
               onChangeText={withPageReset(setSearchTerm)}
             />
             {searchTerm.length > 0 ? (
-              <TouchableOpacity onPress={() => withPageReset(setSearchTerm)('')}>
+              <TouchableOpacity hitSlop={10} accessibilityRole="button" accessibilityLabel={translate('a11y.clear')} onPress={() => withPageReset(setSearchTerm)('')}>
                 <FontAwesome5 name="times-circle" size={13} color={muted} />
               </TouchableOpacity>
             ) : null}
           </View>
-          <TouchableOpacity style={styles.refreshBtn} onPress={loadProgs} disabled={progsLoading} accessibilityLabel="Actualiser">
+          <TouchableOpacity hitSlop={10} style={styles.refreshBtn} onPress={loadProgs} disabled={progsLoading} accessibilityLabel="Actualiser">
             {progsLoading ? <ActivityIndicator size="small" color="#64748B" /> : <FontAwesome5 name="sync-alt" size={14} color="#64748B" />}
           </TouchableOpacity>
         </View>
 
         {/* New programmation */}
         <TouchableOpacity onPress={openForm} activeOpacity={0.85}>
-          <LinearGradient colors={['#7C3AED', '#DB2777']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.newBtn}>
+          <LinearGradient colors={gradients.accent} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.newBtn}>
             <FontAwesome5 name="plus" size={13} color="#FFFFFF" />
             <Text style={styles.newBtnText}>Programmer un exercice</Text>
           </LinearGradient>
@@ -1004,11 +1004,11 @@ export const ScheduleExerciseView = ({
             </View>
           </View>
           <View style={styles.rowActions}>
-            <TouchableOpacity style={styles.iconBtn} onPress={() => setDetailProg(prog)} accessibilityLabel="Détail">
+            <TouchableOpacity hitSlop={10} style={styles.iconBtn} onPress={() => setDetailProg(prog)} accessibilityLabel="Détail">
               <FontAwesome5 name="eye" size={14} color={muted} />
             </TouchableOpacity>
             {prog.isOwn ? (
-              <TouchableOpacity
+              <TouchableOpacity hitSlop={10}
                 style={styles.iconBtn}
                 onPress={() => setConfirmDeleteId(prog.id)}
                 disabled={deleting}
@@ -1072,7 +1072,7 @@ export const ScheduleExerciseView = ({
           {filtered.length} résultat{filtered.length !== 1 ? 's' : ''} · page {safePage}/{totalPages}
         </Text>
         <View style={styles.pageBtns}>
-          <TouchableOpacity
+          <TouchableOpacity hitSlop={10} accessibilityRole="button" accessibilityLabel={translate('common.previous')}
             style={[styles.pageBtn, safePage === 1 && { opacity: 0.4 }]}
             disabled={safePage === 1}
             onPress={() => setCurrentPage(Math.max(1, safePage - 1))}
@@ -1094,7 +1094,7 @@ export const ScheduleExerciseView = ({
               </TouchableOpacity>
             )
           )}
-          <TouchableOpacity
+          <TouchableOpacity hitSlop={10} accessibilityRole="button" accessibilityLabel={translate('common.next')}
             style={[styles.pageBtn, safePage === totalPages && { opacity: 0.4 }]}
             disabled={safePage === totalPages}
             onPress={() => setCurrentPage(Math.min(totalPages, safePage + 1))}
@@ -1227,7 +1227,7 @@ export const ScheduleExerciseView = ({
         keyboardShouldPersistTaps="handled"
       >
         {/* Header */}
-        <LinearGradient colors={['#9333EA', '#DB2777']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={styles.heroCard}>
+        <LinearGradient colors={gradients.accent} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={styles.heroCard}>
           <View style={styles.heroRow}>
             <TouchableOpacity style={styles.heroBackLabel} onPress={closeForm}>
               <FontAwesome5 name="arrow-left" size={12} color="#FFFFFF" />
@@ -1316,7 +1316,7 @@ export const ScheduleExerciseView = ({
                       <Text style={[styles.selectedChipText, { color: indigo.fg }]} numberOfLines={1}>
                         {className(c)}
                       </Text>
-                      <TouchableOpacity
+                      <TouchableOpacity accessibilityRole="button" accessibilityLabel={translate('a11y.remove')}
                         onPress={() => setField('classeIds', form.classeIds.filter((id) => id !== String(c.id)))}
                         hitSlop={{ top: 6, bottom: 6, left: 6, right: 6 }}
                       >
@@ -1367,7 +1367,7 @@ export const ScheduleExerciseView = ({
               </TouchableOpacity>
               <TouchableOpacity style={{ flex: 2 }} onPress={handleSubmit} disabled={submitting} activeOpacity={0.85}>
                 <LinearGradient
-                  colors={['#7C3AED', '#DB2777']}
+                  colors={gradients.accent}
                   start={{ x: 0, y: 0 }}
                   end={{ x: 1, y: 1 }}
                   style={[styles.primaryBtn, submitting && { opacity: 0.7 }]}
@@ -1478,7 +1478,7 @@ export const ScheduleExerciseView = ({
             })}
           </ScrollView>
           <TouchableOpacity onPress={() => setClassSheetOpen(false)} activeOpacity={0.85} style={{ marginTop: 12, marginBottom: 8 }}>
-            <LinearGradient colors={['#7C3AED', '#DB2777']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={styles.primaryBtn}>
+            <LinearGradient colors={gradients.accent} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={styles.primaryBtn}>
               <Text style={styles.primaryBtnText}>Valider</Text>
             </LinearGradient>
           </TouchableOpacity>
@@ -1607,13 +1607,8 @@ const createStyles = (colors: ReturnType<typeof useThemeColors>, isDark: boolean
   const input = isDark ? '#0F172A' : '#F8FAFC';
   const fieldBg = isDark ? '#0F172A' : '#FFFFFF';
   const inputBorder = isDark ? '#475569' : '#E2E8F0';
-  const shadow = {
-    shadowColor: '#000',
-    shadowOpacity: 0.06,
-    shadowRadius: 4,
-    shadowOffset: { width: 0, height: 1 },
-    elevation: 2,
-  };
+  // Shared card elevation (was a local 1dp shadow that left the cards flat on the page).
+  const shadow = themeShadow.card;
 
   return StyleSheet.create({
     container: { flex: 1, backgroundColor: colors.background },
@@ -1897,7 +1892,7 @@ const createStyles = (colors: ReturnType<typeof useThemeColors>, isDark: boolean
 
     // Dialog
     dialogOverlay: { flex: 1, backgroundColor: 'rgba(0,0,0,0.6)', alignItems: 'center', justifyContent: 'center', padding: 16 },
-    dialogCard: { width: '100%', maxWidth: 380, backgroundColor: card, borderRadius: 16, padding: 24 },
+    dialogCard: { width: '100%', maxWidth: 380, backgroundColor: card, borderRadius: 16, padding: 24, ...themeShadow.hero },
     dialogIcon: { width: 48, height: 48, borderRadius: 24, alignItems: 'center', justifyContent: 'center', alignSelf: 'center', marginBottom: 16 },
     dialogTitle: { fontSize: 16, fontWeight: '800', color: title, textAlign: 'center', marginBottom: 20 },
     dialogActions: { flexDirection: 'row', gap: 12 },

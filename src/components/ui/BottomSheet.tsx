@@ -1,7 +1,8 @@
 import React, { ReactNode, useMemo } from 'react';
 import { KeyboardAvoidingView, Modal, Platform, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { FontAwesome5 } from '@expo/vector-icons';
-import { radius, spacing, typography, useThemeColors } from '../../styles/theme';
+import { radius, shadow, spacing, typography, useThemeColors } from '../../styles/theme';
+import { useT } from '../../i18n';
 import KeyboardInsetView from '../common/KeyboardInsetView';
 
 interface BottomSheetProps {
@@ -19,6 +20,7 @@ interface BottomSheetProps {
 const BottomSheet = ({ visible, onClose, title, children }: BottomSheetProps) => {
   const colors = useThemeColors();
   const styles = useMemo(() => createStyles(colors), [colors]);
+  const { t } = useT();
   return (
     <Modal visible={visible} animationType="slide" transparent onRequestClose={onClose}>
       {/* RN Modal = separate window: pad by the keyboard height on Android (edge-to-edge). */}
@@ -27,14 +29,20 @@ const BottomSheet = ({ visible, onClose, title, children }: BottomSheetProps) =>
         style={styles.overlay}
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}
       >
-        <TouchableOpacity style={styles.backdrop} activeOpacity={1} onPress={onClose} />
+        <TouchableOpacity style={styles.backdrop} activeOpacity={1} onPress={onClose} accessible={false} />
         <View style={styles.sheet}>
           <View style={styles.handle} />
           {title ? (
             <View style={styles.header}>
-              <Text style={styles.title}>{title}</Text>
-              <TouchableOpacity onPress={onClose} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}>
-                <FontAwesome5 name="times" size={18} color={colors.textMuted} />
+              <Text style={styles.title} numberOfLines={2} accessibilityRole="header">{title}</Text>
+              <TouchableOpacity
+                onPress={onClose}
+                style={styles.closeBtn}
+                hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+                accessibilityRole="button"
+                accessibilityLabel={t('a11y.close')}
+              >
+                <FontAwesome5 name="times" size={14} color={colors.textMuted} />
               </TouchableOpacity>
             </View>
           ) : null}
@@ -50,7 +58,7 @@ const createStyles = (colors: ReturnType<typeof useThemeColors>) => StyleSheet.c
   overlay: {
     flex: 1,
     justifyContent: 'flex-end',
-    backgroundColor: 'rgba(17, 24, 39, 0.5)',
+    backgroundColor: colors.overlay,
   },
   backdrop: {
     ...StyleSheet.absoluteFill,
@@ -62,6 +70,22 @@ const createStyles = (colors: ReturnType<typeof useThemeColors>) => StyleSheet.c
     paddingHorizontal: spacing.lg,
     paddingBottom: 40,
     maxHeight: '90%',
+    // Hairline top edge so the sheet reads against the scrim in dark mode too.
+    borderTopWidth: StyleSheet.hairlineWidth,
+    borderColor: colors.border,
+    // Upward shadow: the sheet rises from the bottom edge.
+    ...shadow.nav,
+    shadowOpacity: 0.16,
+    elevation: 16,
+  },
+  closeBtn: {
+    width: 32,
+    height: 32,
+    borderRadius: 16,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: colors.surfaceElevated,
+    marginLeft: spacing.md,
   },
   handle: {
     alignSelf: 'center',
@@ -80,6 +104,7 @@ const createStyles = (colors: ReturnType<typeof useThemeColors>) => StyleSheet.c
   title: {
     ...typography.h3,
     color: colors.text,
+    flex: 1,
   },
 });
 

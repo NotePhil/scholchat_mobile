@@ -359,7 +359,7 @@ const createStyles = (colors: ReturnType<typeof useThemeColors>) => StyleSheet.c
   },
   reductionText: {
     ...typography.caption,
-    color: colors.successDark,
+    color: colors.successText,
     flexShrink: 1,
     fontWeight: "700",
   },

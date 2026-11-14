@@ -13,7 +13,7 @@ import {
   View,
 } from 'react-native';
 import { FontAwesome5 } from '@expo/vector-icons';
-import { useT } from '../../../i18n';
+import { useT, translate } from '../../../i18n';
 import CourseRichContent, { extractChapterFiles, resolveChapterHtml } from '../CourseRichContent';
 import { useFileOpener } from '../../../hooks/useFileOpener';
 import { LIVE } from './liveTheme';
@@ -128,7 +128,7 @@ export const LiveContentPanel = ({
         {changing ? (
           <ActivityIndicator size="small" color={LIVE.accent} style={panel.navBtn} />
         ) : (
-          <TouchableOpacity
+          <TouchableOpacity hitSlop={10} accessibilityRole="button" accessibilityLabel={translate('common.next')}
             style={panel.navBtn}
             disabled={!isModerator || idx >= chapitres.length - 1}
             onPress={() => onSelect(chapitres[idx + 1].id)}
@@ -234,7 +234,8 @@ export const LiveChatPanel = ({ messages, handRaises, currentUserId, connected, 
         <View style={panel.handBanner}>
           {handRaises.map((h) => (
             <Text key={h.userId} style={panel.handText}>
-              ✋ {t('liveCall.handRaised', { name: h.userName || 'Participant' })}
+              <FontAwesome5 name="hand-paper" size={12} color="#FDE68A" solid />{'  '}
+              {t('liveCall.handRaised', { name: h.userName || 'Participant' })}
             </Text>
           ))}
         </View>
@@ -266,7 +267,7 @@ export const LiveChatPanel = ({ messages, handRaises, currentUserId, connected, 
         }}
       />
       <View style={panel.inputBar}>
-        <TouchableOpacity style={panel.handBtn} onPress={onRaiseHand} disabled={!connected} accessibilityLabel={t('liveCall.raiseHand')}>
+        <TouchableOpacity hitSlop={10} style={panel.handBtn} onPress={onRaiseHand} disabled={!connected} accessibilityLabel={t('liveCall.raiseHand')}>
           <FontAwesome5 name="hand-paper" size={16} color={connected ? LIVE.warning : LIVE.border} />
         </TouchableOpacity>
         <TextInput
@@ -279,7 +280,7 @@ export const LiveChatPanel = ({ messages, handRaises, currentUserId, connected, 
           returnKeyType="send"
           editable={connected}
         />
-        <TouchableOpacity style={[panel.sendBtn, (!connected || !text.trim()) && { opacity: 0.4 }]} onPress={send} disabled={!connected || !text.trim()}>
+        <TouchableOpacity hitSlop={10} accessibilityRole="button" accessibilityLabel={translate('a11y.send')} style={[panel.sendBtn, (!connected || !text.trim()) && { opacity: 0.4 }]} onPress={send} disabled={!connected || !text.trim()}>
           <FontAwesome5 name="paper-plane" size={14} color="#FFFFFF" />
         </TouchableOpacity>
       </View>

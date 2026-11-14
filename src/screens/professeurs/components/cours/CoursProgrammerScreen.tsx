@@ -15,7 +15,7 @@ import DateTimePicker from '@react-native-community/datetimepicker';
 import { FontAwesome5 } from '@expo/vector-icons';
 import { useNavigation } from '@react-navigation/native';
 import { BottomSheet, LoadingSpinner } from '../../../../components/ui';
-import { useThemeColors } from '../../../../styles/theme';
+import { useThemeColors, gradients, shadow as themeShadow } from '../../../../styles/theme';
 import { useThemeStore } from '../../../../store/useThemeStore';
 import { classService } from '../../../../services/classService';
 import {
@@ -31,6 +31,7 @@ import { Cours } from './DashboardCoursBody';
 import { formatDate, formatDateTime, formatTime, parseServerDate, serverDateMs, toServerDateTime } from '../../../../utils/dates';
 import { useHardwareBack } from '../../../../hooks/useHardwareBack';
 
+import { translate } from '../../../../i18n';
 // LinearGradient via expo-linear-gradient (safe fallback to View if unavailable)
 let LinearGradient: any;
 try {
@@ -436,7 +437,7 @@ const DateTimeInput = ({
             : 'jj/mm/aaaa --:--'}
         </Text>
         {clearable && current ? (
-          <TouchableOpacity onPress={() => onChange('')} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}>
+          <TouchableOpacity accessibilityRole="button" accessibilityLabel={translate('a11y.clear')} onPress={() => onChange('')} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}>
             <FontAwesome5 name="times-circle" size={14} color={muted} />
           </TouchableOpacity>
         ) : null}
@@ -463,7 +464,7 @@ const DateTimeInput = ({
             }}
             activeOpacity={0.85}
           >
-            <LinearGradient colors={['#4F46E5', '#9333EA']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={styles.primaryBtn}>
+            <LinearGradient colors={gradients.brand} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={styles.primaryBtn}>
               <Text style={styles.primaryBtnText}>Valider</Text>
             </LinearGradient>
           </TouchableOpacity>
@@ -1061,7 +1062,7 @@ export const CoursProgrammerScreen = ({
           <Text style={[styles.bannerText, { color: '#4338CA' }]} numberOfLines={2}>
             Cours publics de la classe : <Text style={{ fontWeight: '800' }}>{classNameOf(filterClassId) || filterClassId}</Text>
           </Text>
-          <TouchableOpacity onPress={() => setFilterClassId('')} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}>
+          <TouchableOpacity accessibilityRole="button" accessibilityLabel={translate('a11y.remove')} onPress={() => setFilterClassId('')} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}>
             <FontAwesome5 name="times" size={12} color="#818CF8" />
           </TouchableOpacity>
         </View>
@@ -1070,7 +1071,7 @@ export const CoursProgrammerScreen = ({
         <View style={[styles.banner, styles.bannerSuccess]}>
           <FontAwesome5 name="check-circle" size={14} color="#22C55E" solid />
           <Text style={[styles.bannerText, { color: '#15803D' }]}>{success}</Text>
-          <TouchableOpacity onPress={() => setSuccess('')} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}>
+          <TouchableOpacity accessibilityRole="button" accessibilityLabel={translate('a11y.dismiss')} onPress={() => setSuccess('')} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}>
             <FontAwesome5 name="times" size={12} color="#4ADE80" />
           </TouchableOpacity>
         </View>
@@ -1079,7 +1080,7 @@ export const CoursProgrammerScreen = ({
         <View style={[styles.banner, styles.bannerError]}>
           <FontAwesome5 name="exclamation-circle" size={14} color="#EF4444" />
           <Text style={[styles.bannerText, { color: '#B91C1C' }]}>{error}</Text>
-          <TouchableOpacity onPress={() => setError('')} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}>
+          <TouchableOpacity accessibilityRole="button" accessibilityLabel={translate('a11y.dismiss')} onPress={() => setError('')} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}>
             <FontAwesome5 name="times" size={12} color="#F87171" />
           </TouchableOpacity>
         </View>
@@ -1089,10 +1090,10 @@ export const CoursProgrammerScreen = ({
 
   const renderHeader = (title: string, subtitle: string, onBack: () => void, icon = 'calendar-plus') => (
     <View style={styles.pageHeader}>
-      <TouchableOpacity style={styles.backBtn} onPress={onBack} accessibilityLabel="Retour">
+      <TouchableOpacity hitSlop={10} style={styles.backBtn} onPress={onBack} accessibilityLabel="Retour">
         <FontAwesome5 name="arrow-left" size={14} color={styles.pageTitle.color as string} />
       </TouchableOpacity>
-      <LinearGradient colors={['#4F46E5', '#9333EA']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={styles.headerIcon}>
+      <LinearGradient colors={gradients.brand} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={styles.headerIcon}>
         <FontAwesome5 name={icon as any} size={15} color="#FFFFFF" />
       </LinearGradient>
       <View style={{ flex: 1, minWidth: 0 }}>
@@ -1170,13 +1171,13 @@ export const CoursProgrammerScreen = ({
             onChangeText={setSearchTerm}
           />
           {searchTerm.length > 0 ? (
-            <TouchableOpacity onPress={() => setSearchTerm('')}>
+            <TouchableOpacity hitSlop={10} accessibilityRole="button" accessibilityLabel={translate('a11y.clear')} onPress={() => setSearchTerm('')}>
               <FontAwesome5 name="times-circle" size={14} color={muted} />
             </TouchableOpacity>
           ) : null}
         </View>
         <TouchableOpacity onPress={() => openCreate()} disabled={loading} activeOpacity={0.85}>
-          <LinearGradient colors={['#4F46E5', '#9333EA']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={[styles.newBtn, loading && { opacity: 0.5 }]}>
+          <LinearGradient colors={gradients.brand} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={[styles.newBtn, loading && { opacity: 0.5 }]}>
             <FontAwesome5 name="plus" size={13} color="#FFFFFF" />
             <Text style={styles.newBtnText}>Programmer</Text>
           </LinearGradient>
@@ -1215,12 +1216,12 @@ export const CoursProgrammerScreen = ({
         />
         <View style={styles.toggleWrap}>
           {(['grid', 'table'] as const).map((m) => (
-            <TouchableOpacity key={m} style={[styles.toggleBtn, layout === m && styles.toggleBtnActive]} onPress={() => setLayout(m)}>
+            <TouchableOpacity hitSlop={10} key={m} style={[styles.toggleBtn, layout === m && styles.toggleBtnActive]} onPress={() => setLayout(m)}>
               <FontAwesome5 name={m === 'grid' ? 'th' : 'list'} size={13} color={layout === m ? '#4F46E5' : '#64748B'} />
             </TouchableOpacity>
           ))}
         </View>
-        <TouchableOpacity style={styles.refreshBtn} onPress={loadData} disabled={loading} accessibilityLabel="Actualiser">
+        <TouchableOpacity hitSlop={10} style={styles.refreshBtn} onPress={loadData} disabled={loading} accessibilityLabel="Actualiser">
           {loading ? <ActivityIndicator size="small" color="#64748B" /> : <FontAwesome5 name="sync-alt" size={14} color="#64748B" />}
         </TouchableOpacity>
       </View>
@@ -1285,7 +1286,7 @@ export const CoursProgrammerScreen = ({
             </View>
 
             <View style={styles.cardHeader}>
-              <LinearGradient colors={['#6366F1', '#9333EA']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={styles.avatar}>
+              <LinearGradient colors={gradients.brand} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={styles.avatar}>
                 <Text style={styles.avatarText}>{getInitials(sc.cours?.titre)}</Text>
               </LinearGradient>
               <View style={{ flex: 1, minWidth: 0 }}>
@@ -1359,7 +1360,7 @@ export const CoursProgrammerScreen = ({
             return (
               <View key={sc.id} style={[styles.tableRow, idx > 0 && styles.tableRowBorder]}>
                 <View style={styles.tableRowTop}>
-                  <LinearGradient colors={['#6366F1', '#A855F7']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={styles.avatarSm}>
+                  <LinearGradient colors={gradients.brand} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={styles.avatarSm}>
                     <Text style={styles.avatarSmText}>{getInitials(sc.cours?.titre)}</Text>
                   </LinearGradient>
                   <View style={{ flex: 1, minWidth: 0 }}>
@@ -1405,7 +1406,7 @@ export const CoursProgrammerScreen = ({
         </View>
         {totalPages > 1 ? (
           <View style={styles.pagination}>
-            <TouchableOpacity
+            <TouchableOpacity hitSlop={10} accessibilityRole="button" accessibilityLabel={translate('common.previous')}
               style={[styles.pageBtn, currentPage === 1 && { opacity: 0.4 }]}
               disabled={currentPage === 1}
               onPress={() => setCurrentPage((p) => p - 1)}
@@ -1417,7 +1418,7 @@ export const CoursProgrammerScreen = ({
                 <Text style={[styles.pageBtnText, p === currentPage && { color: '#FFFFFF' }]}>{p}</Text>
               </TouchableOpacity>
             ))}
-            <TouchableOpacity
+            <TouchableOpacity hitSlop={10} accessibilityRole="button" accessibilityLabel={translate('common.next')}
               style={[styles.pageBtn, currentPage === totalPages && { opacity: 0.4 }]}
               disabled={currentPage === totalPages}
               onPress={() => setCurrentPage((p) => p + 1)}
@@ -1445,7 +1446,7 @@ export const CoursProgrammerScreen = ({
         </Text>
         {!filteredOut ? (
           <TouchableOpacity onPress={() => openCreate()} activeOpacity={0.85}>
-            <LinearGradient colors={['#4F46E5', '#9333EA']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={styles.emptyBtn}>
+            <LinearGradient colors={gradients.brand} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={styles.emptyBtn}>
               <FontAwesome5 name="plus" size={14} color="#FFFFFF" />
               <Text style={styles.newBtnText}>Programmer mon premier cours</Text>
             </LinearGradient>
@@ -1708,7 +1709,7 @@ export const CoursProgrammerScreen = ({
         {/* Footer actions */}
         <View style={styles.formFooter}>
           <TouchableOpacity onPress={handleSubmit} disabled={saving} activeOpacity={0.85}>
-            <LinearGradient colors={['#4F46E5', '#9333EA']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={[styles.primaryBtn, saving && { opacity: 0.7 }]}>
+            <LinearGradient colors={gradients.brand} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={[styles.primaryBtn, saving && { opacity: 0.7 }]}>
               {saving ? (
                 <ActivityIndicator size="small" color="#FFFFFF" />
               ) : (
@@ -1968,7 +1969,7 @@ const SessionModeSheet = ({
             onPress={() => setSelectedMode(m.key)}
           >
             {active ? (
-              <LinearGradient colors={['#4F46E5', '#9333EA']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={styles.launcherIconWrap}>
+              <LinearGradient colors={gradients.brand} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={styles.launcherIconWrap}>
                 <FontAwesome5 name={m.icon as any} size={16} color="#FFFFFF" />
               </LinearGradient>
             ) : (
@@ -1993,7 +1994,7 @@ const SessionModeSheet = ({
           <Text style={styles.secondaryBtnText}>Annuler</Text>
         </TouchableOpacity>
         <TouchableOpacity style={{ flex: 2 }} onPress={() => onStart(selectedMode)} disabled={loading} activeOpacity={0.85}>
-          <LinearGradient colors={['#4F46E5', '#9333EA']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={[styles.primaryBtn, loading && { opacity: 0.7 }]}>
+          <LinearGradient colors={gradients.brand} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={[styles.primaryBtn, loading && { opacity: 0.7 }]}>
             {loading ? <ActivityIndicator size="small" color="#FFFFFF" /> : <FontAwesome5 name="play-circle" size={14} color="#FFFFFF" />}
             <Text style={styles.primaryBtnText}>{loading ? 'Démarrage...' : 'Démarrer'}</Text>
           </LinearGradient>
@@ -2015,13 +2016,8 @@ const createStyles = (colors: ReturnType<typeof useThemeColors>, isDark: boolean
   const fieldBg = isDark ? '#0F172A' : '#FFFFFF';
   const inputBorder = isDark ? '#475569' : '#E2E8F0'; // slate-200
   const section = isDark ? '#172033' : '#F8FAFC'; // slate-50
-  const shadow = {
-    shadowColor: '#000',
-    shadowOpacity: 0.05,
-    shadowRadius: 3,
-    shadowOffset: { width: 0, height: 1 },
-    elevation: 1,
-  };
+  // Shared card elevation (was a local 1dp shadow that left the cards flat on the page).
+  const shadow = themeShadow.card;
 
   return StyleSheet.create({
     container: { flex: 1, backgroundColor: colors.background },
@@ -2405,7 +2401,7 @@ const createStyles = (colors: ReturnType<typeof useThemeColors>, isDark: boolean
 
     // Dialog
     dialogOverlay: { flex: 1, backgroundColor: 'rgba(0,0,0,0.6)', alignItems: 'center', justifyContent: 'center', padding: 16 },
-    dialogCard: { width: '100%', maxWidth: 380, backgroundColor: card, borderRadius: 16, padding: 24 },
+    dialogCard: { width: '100%', maxWidth: 380, backgroundColor: card, borderRadius: 16, padding: 24, ...themeShadow.hero },
     dialogIcon: { width: 48, height: 48, borderRadius: 24, alignItems: 'center', justifyContent: 'center', alignSelf: 'center', marginBottom: 16 },
     dialogTitle: { fontSize: 17, fontWeight: '800', color: title, textAlign: 'center', marginBottom: 8 },
     dialogMessage: { fontSize: 13, color: sub, textAlign: 'center', marginBottom: 24 },
@@ -2431,7 +2427,7 @@ const createStyles = (colors: ReturnType<typeof useThemeColors>, isDark: boolean
       alignItems: 'center',
       justifyContent: 'center',
     },
-    busyCard: { flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: card, borderRadius: 16, padding: 18 },
+    busyCard: { flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: card, borderRadius: 16, padding: 18, ...themeShadow.hero },
     busyText: { fontSize: 14, fontWeight: '600', color: label },
 
     // Session launcher

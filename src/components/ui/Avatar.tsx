@@ -43,7 +43,7 @@ const createStyles = (colors: ReturnType<typeof useThemeColors>) => StyleSheet.c
   },
   initials: {
     ...typography.bodyBold,
-    color: colors.primary,
+    color: colors.primaryText,
   },
 });
 

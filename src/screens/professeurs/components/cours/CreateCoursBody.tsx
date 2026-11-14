@@ -27,7 +27,7 @@ import ChapterRichEditor, {
   isRichHtmlEmpty,
   updateContentWithUploadedFiles,
 } from "./ChapterRichEditor";
-import { useThemeColors } from "../../../../styles/theme";
+import { useThemeColors, gradients, shadow } from "../../../../styles/theme";
 import { useThemeStore } from "../../../../store/useThemeStore";
 import { environment } from "../../../../environment/environment";
 import { Matiere } from "../../../../types";
@@ -359,7 +359,7 @@ const MatieresMultiSelect = ({
             .map((o) => (
               <View key={String(o.id)} style={styles.chip}>
                 <Text style={styles.chipText}>{o.nom}</Text>
-                <TouchableOpacity
+                <TouchableOpacity accessibilityRole="button" accessibilityLabel={translate('a11y.remove')}
                   onPress={() => handleSelect(String(o.id))}
                   hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
                   style={{ marginLeft: 8 }}
@@ -421,19 +421,19 @@ const ChapterCard = ({
       </View>
       <View style={styles.chapterActions}>
         {canMoveUp && (
-          <TouchableOpacity style={styles.iconBtn} onPress={onMoveUp} accessibilityLabel={t("courseForm.chapterCard.moveUp")}>
+          <TouchableOpacity hitSlop={10} style={styles.iconBtn} onPress={onMoveUp} accessibilityLabel={t("courseForm.chapterCard.moveUp")}>
             <FontAwesome5 name="chevron-up" size={13} color={palette.muted} />
           </TouchableOpacity>
         )}
         {canMoveDown && (
-          <TouchableOpacity style={styles.iconBtn} onPress={onMoveDown} accessibilityLabel={t("courseForm.chapterCard.moveDown")}>
+          <TouchableOpacity hitSlop={10} style={styles.iconBtn} onPress={onMoveDown} accessibilityLabel={t("courseForm.chapterCard.moveDown")}>
             <FontAwesome5 name="chevron-down" size={13} color={palette.muted} />
           </TouchableOpacity>
         )}
-        <TouchableOpacity style={styles.iconBtn} onPress={onEdit} accessibilityLabel={t("courseForm.chapterCard.edit")}>
+        <TouchableOpacity hitSlop={10} style={styles.iconBtn} onPress={onEdit} accessibilityLabel={t("courseForm.chapterCard.edit")}>
           <FontAwesome5 name="pen" size={12} color={palette.muted} />
         </TouchableOpacity>
-        <TouchableOpacity
+        <TouchableOpacity hitSlop={10}
           style={styles.iconBtn}
           accessibilityLabel={t("courseForm.chapterCard.delete")}
           onPress={() =>
@@ -514,7 +514,7 @@ const ChapterEditor = ({
               : t("courseForm.chapterEditor.titleEdit", { number: chapterNumber })}
           </Text>
         </View>
-        <TouchableOpacity onPress={onCancel} style={styles.iconBtn} accessibilityLabel={t("courseForm.chapterEditor.cancel")}>
+        <TouchableOpacity hitSlop={10} onPress={onCancel} style={styles.iconBtn} accessibilityLabel={t("courseForm.chapterEditor.cancel")}>
           <FontAwesome5 name="times-circle" size={17} color={palette.muted} />
         </TouchableOpacity>
       </View>
@@ -978,7 +978,7 @@ const CreateCoursBody = ({ onBack, onCreateCours, editingCours }: CreateCoursBod
 
                 <View style={styles.field}>
                   <View style={styles.labelRow}>
-                    <FontAwesome5 name="user-friends" size={13} color="#4F46E5" />
+                    <FontAwesome5 name="layer-group" size={13} color="#4F46E5" />
                     <Text style={[styles.label, styles.labelInRow]}>{t("courseForm.general.matieresLabel")}</Text>
                   </View>
                   <MatieresMultiSelect
@@ -1101,7 +1101,7 @@ const CreateCoursBody = ({ onBack, onCreateCours, editingCours }: CreateCoursBod
                   activeOpacity={0.85}
                   style={[styles.submitWrap, submitDisabled && { opacity: 0.7 }]}
                 >
-                  <LinearGradient colors={["#4F46E5", "#9333EA"]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={styles.submitBtn}>
+                  <LinearGradient colors={gradients.brand} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={styles.submitBtn}>
                     {isSubmitting ? (
                       <>
                         <ActivityIndicator size="small" color="#FFFFFF" />
@@ -1131,7 +1131,7 @@ const CreateCoursBody = ({ onBack, onCreateCours, editingCours }: CreateCoursBod
         <View style={styles.toast}>
           <View style={styles.toastDot} />
           <Text style={styles.toastText}>{editMode ? t("courseForm.toast.updated") : t("courseForm.toast.created")}</Text>
-          <TouchableOpacity onPress={() => setShowSuccess(false)} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}>
+          <TouchableOpacity accessibilityRole="button" accessibilityLabel={translate('a11y.dismiss')} onPress={() => setShowSuccess(false)} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}>
             <FontAwesome5 name="times" size={14} color="#FFFFFF" />
           </TouchableOpacity>
         </View>
@@ -1192,11 +1192,7 @@ const createStyles = (colors: ReturnType<typeof useThemeColors>, p: Palette) =>
       borderColor: p.cardBorder,
       padding: 16,
       marginBottom: 16,
-      shadowColor: "#000",
-      shadowOpacity: 0.05,
-      shadowRadius: 3,
-      shadowOffset: { width: 0, height: 1 },
-      elevation: 1,
+      ...shadow.card,
     },
     cardTitleRow: { flexDirection: "row", alignItems: "center", gap: 8, marginBottom: 18 },
     cardTitle: { fontSize: 17, fontWeight: "700", color: p.title, flexShrink: 1 },

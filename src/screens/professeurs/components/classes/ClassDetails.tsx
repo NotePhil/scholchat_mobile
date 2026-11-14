@@ -29,7 +29,7 @@ import {
   studentService,
 } from "../../../../services/api";
 import { BottomSheet, Skeleton } from "../../../../components/ui";
-import { useThemeColors } from "../../../../styles/theme";
+import { useThemeColors, gradients, shadow } from "../../../../styles/theme";
 import { useThemeStore } from "../../../../store/useThemeStore";
 import { useAuthStore } from "../../../../store/useAuthStore";
 import { useUiStore } from "../../../../store/useUiStore";
@@ -41,7 +41,7 @@ import ClassStatsTab from "./ClassStatsTab";
 import ParentFollowSection from "./ParentFollowSection";
 import { formatDate, formatDateTime } from "../../../../utils/dates";
 import { computeEventStatus } from "../../../../utils/eventStatus";
-import { TranslationKey, useT } from "../../../../i18n";
+import { TranslationKey, useT, translate } from "../../../../i18n";
 import { getClassActionTexts } from "../../../../hooks/useClassActionConfirm";
 import KeyboardInsetView from "../../../../components/common/KeyboardInsetView";
 
@@ -124,7 +124,7 @@ const INITIAL_SECTIONS: Record<SectionKey, SectionStatus> = {
 
 const EMPTY_USERS: UsersState = { professeurs: [], eleves: [], parents: [], utilisateurs: [], accessRequests: [] };
 const PAGE_SIZE = 10;
-const HERO_GRADIENT = ["#1E3A5F", "#2D6A9F", "#4F8EC9"];
+const HERO_GRADIENT = gradients.navy;
 
 const TYPE_FIX: Record<UserCategory, string> = {
   professeurs: "PROFESSEUR",
@@ -356,7 +356,7 @@ const Pager = ({ page, total, onChange, noun }: { page: number; total: number; o
         {start}-{end} sur {total} {noun}
       </Text>
       <View style={styles.pageBtns}>
-        <TouchableOpacity style={[styles.pageBtn, page === 1 && styles.disabled]} disabled={page === 1} onPress={() => onChange(page - 1)}>
+        <TouchableOpacity hitSlop={10} accessibilityRole="button" accessibilityLabel={translate('common.previous')} style={[styles.pageBtn, page === 1 && styles.disabled]} disabled={page === 1} onPress={() => onChange(page - 1)}>
           <FontAwesome5 name="chevron-left" size={10} color={colors.textMuted} />
         </TouchableOpacity>
         {items.map((it, idx) =>
@@ -365,7 +365,7 @@ const Pager = ({ page, total, onChange, noun }: { page: number; total: number; o
               …
             </Text>
           ) : it === page ? (
-            <LinearGradient key={it} colors={["#4F46E5", "#7C3AED"]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={styles.pageNum}>
+            <LinearGradient key={it} colors={gradients.brand} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={styles.pageNum}>
               <Text style={[styles.pageNumText, { color: "#FFFFFF" }]}>{it}</Text>
             </LinearGradient>
           ) : (
@@ -374,7 +374,7 @@ const Pager = ({ page, total, onChange, noun }: { page: number; total: number; o
             </TouchableOpacity>
           )
         )}
-        <TouchableOpacity
+        <TouchableOpacity hitSlop={10} accessibilityRole="button" accessibilityLabel={translate('common.next')}
           style={[styles.pageBtn, page === totalPages && styles.disabled]}
           disabled={page === totalPages}
           onPress={() => onChange(page + 1)}
@@ -537,7 +537,7 @@ const Dialog = ({
                 </Text>
               ) : null}
             </View>
-            <TouchableOpacity onPress={onClose} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}>
+            <TouchableOpacity accessibilityRole="button" accessibilityLabel={translate('a11y.close')} onPress={onClose} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}>
               <FontAwesome5 name="times" size={15} color={colors.textLight} />
             </TouchableOpacity>
           </View>
@@ -1709,7 +1709,7 @@ const ClassDetails = ({
         <View style={[styles.banner, styles.bannerSuccess]}>
           <FontAwesome5 name="check-circle" size={14} color="#22C55E" solid />
           <Text style={[styles.bannerText, { color: isDark ? "#4ADE80" : "#15803D" }]}>{success}</Text>
-          <TouchableOpacity onPress={() => setSuccess("")} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}>
+          <TouchableOpacity accessibilityRole="button" accessibilityLabel={translate('a11y.dismiss')} onPress={() => setSuccess("")} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}>
             <FontAwesome5 name="times" size={12} color="#4ADE80" />
           </TouchableOpacity>
         </View>
@@ -1718,7 +1718,7 @@ const ClassDetails = ({
         <View style={[styles.banner, styles.bannerError]}>
           <FontAwesome5 name="exclamation-circle" size={14} color="#EF4444" />
           <Text style={[styles.bannerText, { color: isDark ? "#F87171" : "#B91C1C" }]}>{error}</Text>
-          <TouchableOpacity onPress={() => setError("")} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}>
+          <TouchableOpacity accessibilityRole="button" accessibilityLabel={translate('a11y.dismiss')} onPress={() => setError("")} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}>
             <FontAwesome5 name="times" size={12} color="#F87171" />
           </TouchableOpacity>
         </View>
@@ -1828,9 +1828,9 @@ const ClassDetails = ({
     if (!showQuickActions) return null;
     const items: { key: string; label: string; icon: string; gradient: string[]; onPress: () => void }[] = [];
     if (navCoursManagement) items.push({ key: "cm", label: "Gestion des Cours", icon: "book", gradient: ["#0EA5E9", "#4F46E5"], onPress: () => navCoursManagement(classId) });
-    if (navCourseCreation) items.push({ key: "cc", label: "Créer un cours", icon: "plus", gradient: ["#4F46E5", "#7C3AED"], onPress: () => navCourseCreation(classId) });
-    if (navExercises) items.push({ key: "ex", label: "Exercices Programmer", icon: "file-alt", gradient: ["#F093FB", "#F5576C"], onPress: () => navExercises(classId) });
-    if (navEvents) items.push({ key: "ev", label: "Événements", icon: "calendar-alt", gradient: ["#F6A623", "#E07B00"], onPress: () => navEvents(classId) });
+    if (navCourseCreation) items.push({ key: "cc", label: "Créer un cours", icon: "plus", gradient: [...gradients.brand], onPress: () => navCourseCreation(classId) });
+    if (navExercises) items.push({ key: "ex", label: "Exercices Programmer", icon: "file-alt", gradient: [...gradients.accent], onPress: () => navExercises(classId) });
+    if (navEvents) items.push({ key: "ev", label: "Événements", icon: "calendar-alt", gradient: ["#D97706", "#B45309"], onPress: () => navEvents(classId) });
     return (
       <View style={[styles.card, styles.quickCard]}>
         <Text style={styles.quickTitle}>ACTIONS RAPIDES</Text>
@@ -1924,7 +1924,7 @@ const ClassDetails = ({
     return (
       <View>
         <View style={styles.modRow}>
-          <LinearGradient colors={["#6366F1", "#9333EA"]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.avatar}>
+          <LinearGradient colors={gradients.brand} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.avatar}>
             <Text style={styles.avatarText}>{initials(current)}</Text>
           </LinearGradient>
           <View style={{ flex: 1, minWidth: 0 }}>
@@ -2156,7 +2156,7 @@ const ClassDetails = ({
               ) : null}
               {isAdmin ? (
                 <TouchableOpacity style={[styles.actBtn, styles.actDangerSolid]} onPress={() => askDeleteUser(u, type as UserCategory)}>
-                  <FontAwesome5 name="trash" size={11} color="#FFFFFF" />
+                  <FontAwesome5 name="trash-alt" size={11} color="#FFFFFF" />
                   <Text style={[styles.actText, { color: "#FFFFFF" }]}>Supprimer</Text>
                 </TouchableOpacity>
               ) : null}
@@ -2538,7 +2538,7 @@ const ClassDetails = ({
         {u ? (
           <ScrollView style={{ maxHeight: 460 }} showsVerticalScrollIndicator={false}>
             <View style={styles.profileHead}>
-              <LinearGradient colors={["#6366F1", "#9333EA"]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.avatarLg}>
+              <LinearGradient colors={gradients.brand} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.avatarLg}>
                 <Text style={styles.avatarLgText}>{initials(u)}</Text>
               </LinearGradient>
               <View style={{ flex: 1, minWidth: 0 }}>
@@ -3217,7 +3217,7 @@ const createStyles = (c: ReturnType<typeof useThemeColors>, isDark: boolean) => 
 
     // Dialogs
     overlay: { flex: 1, backgroundColor: "rgba(15,23,42,0.55)", justifyContent: "center", padding: 16 },
-    dialog: { backgroundColor: card, borderRadius: 18, overflow: "hidden", maxHeight: "90%" },
+    dialog: { backgroundColor: card, borderRadius: 18, overflow: "hidden", maxHeight: "90%", ...shadow.hero },
     dialogHeader: { flexDirection: "row", alignItems: "center", gap: 10, paddingHorizontal: 16, paddingVertical: 14, borderBottomWidth: 1, borderBottomColor: c.border },
     dialogIcon: { width: 32, height: 32, borderRadius: 10, alignItems: "center", justifyContent: "center" },
     dialogTitle: { fontSize: 15, fontWeight: "800", color: c.text },

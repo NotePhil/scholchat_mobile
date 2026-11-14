@@ -3,7 +3,7 @@ import { Alert, ScrollView, StyleSheet, Text, TouchableOpacity, View } from "rea
 import { FontAwesome5 } from "@expo/vector-icons";
 import { Badge, BottomSheet, Button, DropdownField, EmptyState, Input, LoadingSpinner } from "../../../components/ui";
 import DocumentPreview from "../../../components/common/DocumentPreview";
-import { colors, radius, shadow, spacing, typography, useThemeColors } from "../../../styles/theme";
+import { colors, radius, shadow, spacing, typography, useThemeColors, useThemeGradients } from "../../../styles/theme";
 import {
   accederService, gestionnaireService, parentService, professorService,
   rejectionService, studentService, userService,
@@ -31,10 +31,10 @@ const TABS: { id: RoleTab; label: string; icon: string; color: string }[] = [
 
 const TAB_GRADIENT: Record<RoleTab, string[]> = {
   admins: ["#6366F1", "#4338CA"],
-  professeurs: ["#10B981", "#059669"],
+  professeurs: ["#059669", "#047857"],
   parents: ["#3B82F6", "#2563EB"],
   eleves: ["#0284C7", "#0369A1"],
-  autres: ["#F59E0B", "#D97706"],
+  autres: ["#D97706", "#B45309"],
   gestionnaires: ["#0D9488", "#0F766E"],
   pending: ["#EF4444", "#DC2626"],
 };
@@ -112,6 +112,7 @@ interface AdminUsersBodyProps { initialTab?: RoleTab; }
 
 const AdminUsersBody = ({ initialTab }: AdminUsersBodyProps) => {
   const colors = useThemeColors();
+  const themeGradients = useThemeGradients();
   const styles = useMemo(() => createStyles(colors), [colors]);
   const { t } = useT();
   const [activeTab, setActiveTab] = useState<RoleTab>(initialTab ?? "professeurs");
@@ -246,7 +247,7 @@ const AdminUsersBody = ({ initialTab }: AdminUsersBodyProps) => {
   return (
     <View style={styles.container}>
       {/* Gradient Header */}
-      <LinearGradient colors={[colors.heroStart, colors.heroMid]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.pageHeader}>
+      <LinearGradient colors={themeGradients.hero} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.pageHeader}>
         <View style={styles.headerLeft}>
           <Text style={styles.pageTitle}>Utilisateurs</Text>
           <View style={styles.pageHeaderMeta}>
@@ -260,7 +261,7 @@ const AdminUsersBody = ({ initialTab }: AdminUsersBodyProps) => {
           </View>
         </View>
         {activeTab === "admins" || CREATE_KIND_BY_TAB[activeTab] ? (
-          <TouchableOpacity
+          <TouchableOpacity hitSlop={10} accessibilityRole="button" accessibilityLabel={translate('a11y.add')}
             style={styles.addFab}
             onPress={() => (activeTab === "admins" ? setShowCreateAdmin(true) : setCreateKind(CREATE_KIND_BY_TAB[activeTab] ?? null))}
             activeOpacity={0.8}
@@ -299,7 +300,7 @@ const AdminUsersBody = ({ initialTab }: AdminUsersBodyProps) => {
       <View style={styles.searchWrap}>
         <View style={styles.searchRow}>
           <FontAwesome5 name="search" size={13} color={colors.textMuted} />
-          <Input placeholder="Rechercher..." value={searchTerm} onChangeText={setSearchTerm} style={styles.searchInput} />
+          <Input placeholder="Rechercher..." value={searchTerm} onChangeText={setSearchTerm} containerStyle={{ flex: 1, marginBottom: 0 }} style={styles.searchInput} />
         </View>
       </View>
 
@@ -445,7 +446,7 @@ const AdminUsersBody = ({ initialTab }: AdminUsersBodyProps) => {
                 <View style={styles.cardActions}>
                   <ActionChip icon="eye" label="Voir" color={colors.primary} onPress={() => setViewingRow(row)} />
                   <ActionChip icon="edit" label="Modifier" color={colors.success} onPress={() => setEditingRow(row)} />
-                  <ActionChip icon="trash" label="Supprimer" color={colors.danger} onPress={() => handleDelete(row)} />
+                  <ActionChip icon="trash-alt" label="Supprimer" color={colors.danger} onPress={() => handleDelete(row)} />
                 </View>
               </View>
             );
@@ -767,7 +768,7 @@ const createStyles = (colors: ReturnType<typeof useThemeColors>) => StyleSheet.c
   // Search
   searchWrap: { paddingHorizontal: 16, marginBottom: 8 },
   searchRow: { flexDirection: "row", alignItems: "center", gap: 8, backgroundColor: colors.surface, borderRadius: radius.lg, borderWidth: 1, borderColor: colors.border, paddingLeft: 12, ...shadow.sm },
-  searchInput: { flex: 1, borderWidth: 0, shadowOpacity: 0, backgroundColor: "transparent" },
+  searchInput: { borderWidth: 0, shadowOpacity: 0, backgroundColor: "transparent", paddingVertical: 10 },
   list: { flex: 1, paddingHorizontal: 16 },
   errorBox: { backgroundColor: colors.dangerLight, borderRadius: radius.md, padding: spacing.md, marginBottom: spacing.md },
   errorText: { color: colors.danger, fontSize: 13 },

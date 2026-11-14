@@ -15,7 +15,7 @@ import { FontAwesome5 } from "@expo/vector-icons";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { BottomSheet, LoadingSpinner } from "../../../../components/ui";
 import DateTimeField from "../../../../components/common/DateTimeField";
-import { useThemeColors } from "../../../../styles/theme";
+import { useThemeColors, gradients, shadow } from "../../../../styles/theme";
 import { useThemeStore } from "../../../../store/useThemeStore";
 import { accederService, exerciseProgrammerService, exerciseService } from "../../../../services/api";
 import { classService } from "../../../../services/classService";
@@ -503,7 +503,7 @@ export const ExerciseDetailView = ({ exerciseId, onBack, onEdit, onDeleted, onCh
       >
         {/* ── Compact hero banner ── */}
         <LinearGradient
-          colors={["#1E3A5F", "#2D6A9F", "#4F8EC9"]}
+          colors={gradients.navy}
           locations={[0, 0.6, 1]}
           start={{ x: 0, y: 0 }}
           end={{ x: 1, y: 1 }}
@@ -517,7 +517,7 @@ export const ExerciseDetailView = ({ exerciseId, onBack, onEdit, onDeleted, onCh
               <Text style={styles.heroBackText}>Retour</Text>
             </TouchableOpacity>
             <View style={{ flex: 1 }} />
-            <TouchableOpacity style={styles.heroRefresh} onPress={fetchExercise} accessibilityLabel="Actualiser">
+            <TouchableOpacity hitSlop={10} style={styles.heroRefresh} onPress={fetchExercise} accessibilityLabel="Actualiser">
               {loading ? <ActivityIndicator size="small" color="#FFFFFF" /> : <FontAwesome5 name="sync-alt" size={12} color="#FFFFFF" />}
             </TouchableOpacity>
           </View>
@@ -561,7 +561,7 @@ export const ExerciseDetailView = ({ exerciseId, onBack, onEdit, onDeleted, onCh
             {!editing ? (
               <>
                 <TouchableOpacity onPress={() => setShowProgram(true)} activeOpacity={0.85}>
-                  <LinearGradient colors={["#4F46E5", "#7C3AED"]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.heroBtn}>
+                  <LinearGradient colors={gradients.brand} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.heroBtn}>
                     <FontAwesome5 name="paper-plane" size={11} color="#FFFFFF" />
                     <Text style={styles.heroBtnText}>Programmer</Text>
                   </LinearGradient>
@@ -570,8 +570,8 @@ export const ExerciseDetailView = ({ exerciseId, onBack, onEdit, onDeleted, onCh
                   <FontAwesome5 name="edit" size={11} color="#FFFFFF" />
                   <Text style={styles.heroBtnText}>Modifier</Text>
                 </TouchableOpacity>
-                <TouchableOpacity style={[styles.heroBtn, styles.heroBtnDanger]} onPress={handleDelete} activeOpacity={0.85} accessibilityLabel="Supprimer">
-                  <FontAwesome5 name="trash" size={11} color="#FCA5A5" />
+                <TouchableOpacity hitSlop={10} style={[styles.heroBtn, styles.heroBtnDanger]} onPress={handleDelete} activeOpacity={0.85} accessibilityLabel="Supprimer">
+                  <FontAwesome5 name="trash-alt" size={11} color="#FCA5A5" />
                 </TouchableOpacity>
               </>
             ) : (
@@ -581,7 +581,7 @@ export const ExerciseDetailView = ({ exerciseId, onBack, onEdit, onDeleted, onCh
                   <Text style={styles.heroBtnText}>Annuler</Text>
                 </TouchableOpacity>
                 <TouchableOpacity onPress={handleSave} disabled={saving} activeOpacity={0.85} style={saving && { opacity: 0.6 }}>
-                  <LinearGradient colors={["#16A34A", "#15803D"]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.heroBtn}>
+                  <LinearGradient colors={gradients.success} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.heroBtn}>
                     <FontAwesome5 name="save" size={11} color="#FFFFFF" />
                     <Text style={styles.heroBtnText}>{saving ? "Sauvegarde..." : "Sauvegarder"}</Text>
                   </LinearGradient>
@@ -767,7 +767,7 @@ export const ExerciseDetailView = ({ exerciseId, onBack, onEdit, onDeleted, onCh
                 <FontAwesome5 name="question-circle" size={32} color="#CBD5E1" />
                 <Text style={styles.emptyQText}>Aucune question pour cet exercice</Text>
                 <TouchableOpacity onPress={() => onEdit(exerciseId)} activeOpacity={0.85}>
-                  <LinearGradient colors={["#4F46E5", "#7C3AED"]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.emptyQBtn}>
+                  <LinearGradient colors={gradients.brand} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.emptyQBtn}>
                     <Text style={styles.emptyQBtnText}>Ajouter des questions</Text>
                   </LinearGradient>
                 </TouchableOpacity>
@@ -1033,11 +1033,7 @@ const createStyles = (colors: ReturnType<typeof useThemeColors>, p: Palette) =>
       borderWidth: 1,
       borderColor: p.cardBorder,
       overflow: "hidden",
-      shadowColor: "#000",
-      shadowOpacity: 0.05,
-      shadowRadius: 2,
-      shadowOffset: { width: 0, height: 1 },
-      elevation: 1,
+      ...shadow.card,
     },
     cardHead: {
       flexDirection: "row",

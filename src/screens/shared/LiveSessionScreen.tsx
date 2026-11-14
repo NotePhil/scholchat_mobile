@@ -5,7 +5,7 @@ import { WebView, WebViewMessageEvent } from 'react-native-webview';
 import { useNavigation, useRoute } from '@react-navigation/native';
 import { FontAwesome5 } from '@expo/vector-icons';
 import { useKeepAwake } from 'expo-keep-awake';
-import { useT } from '../../i18n';
+import { useT, translate } from '../../i18n';
 import { useUser } from '../../context/UserContext';
 import { coursProgrammerService, coursService, liveSessionService } from '../../services/api';
 import { SessionMode } from '../../services/api/liveSessionService';
@@ -609,7 +609,7 @@ const LiveSessionScreen = () => {
       <StatusBar barStyle="light-content" backgroundColor={LIVE.surface} />
       {/* Top bar (web: LiveSession top bar) */}
       <View style={styles.header}>
-        <TouchableOpacity onPress={() => navigation.goBack()} style={styles.iconBtn} hitSlop={8}>
+        <TouchableOpacity accessibilityRole="button" accessibilityLabel={translate('common.back')} onPress={() => navigation.goBack()} style={styles.iconBtn} hitSlop={8}>
           <FontAwesome5 name="arrow-left" size={17} color={LIVE.text} />
         </TouchableOpacity>
         <View style={{ flex: 1, minWidth: 0 }}>
@@ -621,7 +621,7 @@ const LiveSessionScreen = () => {
             <Text style={styles.liveText}>{t('liveCall.live').toUpperCase()}</Text>
             <Text style={styles.metaSep}>·</Text>
             <FontAwesome5 name={MODE_ICON[modeKey] || 'video'} size={10} color={LIVE.muted} />
-            <Text style={styles.metaText}>{t(`liveCall.modes.${modeKey}` as any)}</Text>
+            <Text style={styles.metaText} numberOfLines={1}>{t(`liveCall.modes.${modeKey}` as any)}</Text>
             <Text style={styles.metaSep}>·</Text>
             <LiveTimer startedAt={session?.startedAt} />
           </View>
@@ -829,8 +829,8 @@ const styles = StyleSheet.create({
   liveDot: { width: 7, height: 7, borderRadius: 4, backgroundColor: LIVE.success },
   liveText: { color: LIVE.success, fontSize: 11, fontWeight: '800', letterSpacing: 0.8 },
   metaSep: { color: '#6B7280', fontSize: 11 },
-  metaText: { color: LIVE.muted, fontSize: 11 },
-  timer: { color: LIVE.text, fontSize: 11, fontWeight: '700', fontVariant: ['tabular-nums'] },
+  metaText: { color: LIVE.muted, fontSize: 11, flexShrink: 1 },
+  timer: { color: LIVE.text, fontSize: 11, fontWeight: '700', fontVariant: ['tabular-nums'], flexShrink: 0 },
   peopleChip: {
     flexDirection: 'row',
     alignItems: 'center',

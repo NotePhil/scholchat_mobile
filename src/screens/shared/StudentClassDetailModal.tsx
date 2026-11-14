@@ -2,7 +2,7 @@ import React, { useEffect, useMemo, useState } from "react";
 import { ScrollView, StyleSheet, Text, TouchableOpacity, View } from "react-native";
 import { FontAwesome5 } from "@expo/vector-icons";
 import { Badge, BottomSheet, LoadingSpinner } from "../../components/ui";
-import { colors, radius, spacing, typography, useThemeColors } from "../../styles/theme";
+import { colors, radius, spacing, typography, useThemeColors, shadow } from "../../styles/theme";
 import { accederService, coursProgrammerService } from "../../services/api";
 import { ClassEntity, ClassUser, CoursProgramme } from "../../types";
 import { formatDateTime } from "../../utils/dates";
@@ -178,8 +178,8 @@ export const StudentClassDetailModal = ({
           ) : (
             professors.map((p) => (
               <View key={p.id} style={styles.userCard}>
-                <View style={[styles.avatar, { backgroundColor: "#DBEAFE" }]}>
-                  <Text style={[styles.avatarText, { color: "#1D4ED8" }]}>
+                <View style={[styles.avatar, { backgroundColor: colors.primaryLight }]}>
+                  <Text style={[styles.avatarText, { color: colors.primaryText }]}>
                     {(p.prenom || p.nom || "P").charAt(0).toUpperCase()}
                   </Text>
                 </View>
@@ -197,8 +197,8 @@ export const StudentClassDetailModal = ({
           ) : (
             students.map((s) => (
               <View key={s.id} style={styles.userCard}>
-                <View style={[styles.avatar, { backgroundColor: "#DCFCE7" }]}>
-                  <Text style={[styles.avatarText, { color: "#15803D" }]}>
+                <View style={[styles.avatar, { backgroundColor: colors.successLight }]}>
+                  <Text style={[styles.avatarText, { color: colors.successText }]}>
                     {(s.prenom || s.nom || "E").charAt(0).toUpperCase()}
                   </Text>
                 </View>
@@ -278,7 +278,7 @@ const createStyles = (colors: ReturnType<typeof useThemeColors>) => StyleSheet.c
     borderRadius: radius.sm,
   },
   tabBtnActive: {
-    backgroundColor: "#EFF6FF",
+    backgroundColor: colors.infoLight,
   },
   tabText: {
     ...typography.caption,
@@ -300,6 +300,7 @@ const createStyles = (colors: ReturnType<typeof useThemeColors>) => StyleSheet.c
     borderWidth: 1,
     borderColor: colors.border,
     gap: spacing.xs,
+    ...shadow.card,
   },
   topInfo: {
     flexDirection: "row",
@@ -310,7 +311,7 @@ const createStyles = (colors: ReturnType<typeof useThemeColors>) => StyleSheet.c
     width: 44,
     height: 44,
     borderRadius: 12,
-    backgroundColor: "#EFF6FF",
+    backgroundColor: colors.infoLight,
     alignItems: "center",
     justifyContent: "center",
   },

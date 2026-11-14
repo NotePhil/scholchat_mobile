@@ -16,6 +16,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import ActivityMediaImage from './ActivityMediaImage';
 import ActivityMediaVideo from './ActivityMediaVideo';
 
+import { translate } from '../../i18n';
 /** One displayable media item of an activity, already filtered to IMAGE/VIDEO with an id, as web's loadEvents() does. */
 export interface FeedMedia {
   id: string;
@@ -195,7 +196,7 @@ export const ActivityMediaViewer = ({
           )}
         />
 
-        <TouchableOpacity
+        <TouchableOpacity accessibilityRole="button" accessibilityLabel={translate('a11y.close')}
           style={[viewerStyles.roundBtn, { top: insets.top + 12, right: 16 }]}
           onPress={onClose}
           hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
@@ -205,10 +206,10 @@ export const ActivityMediaViewer = ({
 
         {medias.length > 1 ? (
           <>
-            <TouchableOpacity style={[viewerStyles.roundBtn, viewerStyles.navLeft]} onPress={() => goTo(index - 1)}>
+            <TouchableOpacity hitSlop={10} accessibilityRole="button" accessibilityLabel={translate('common.previous')} style={[viewerStyles.roundBtn, viewerStyles.navLeft]} onPress={() => goTo(index - 1)}>
               <FontAwesome5 name="chevron-left" size={16} color="#FFFFFF" />
             </TouchableOpacity>
-            <TouchableOpacity style={[viewerStyles.roundBtn, viewerStyles.navRight]} onPress={() => goTo(index + 1)}>
+            <TouchableOpacity hitSlop={10} accessibilityRole="button" accessibilityLabel={translate('common.next')} style={[viewerStyles.roundBtn, viewerStyles.navRight]} onPress={() => goTo(index + 1)}>
               <FontAwesome5 name="chevron-right" size={16} color="#FFFFFF" />
             </TouchableOpacity>
             <View style={[viewerStyles.counter, { bottom: insets.bottom + 20 }]} pointerEvents="none">

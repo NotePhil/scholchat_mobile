@@ -139,19 +139,20 @@ export const contratService = {
     }
   },
 
-  assignClassOfferAsAdmin: async (classeId: string, nouvelleOffreId: string): Promise<Contrat> => {
+  assignClassOfferAsAdmin: async (classeId: string, nouvelleOffreId: string, periodicite: 'MENSUEL' | 'ANNUEL' = 'MENSUEL'): Promise<Contrat> => {
     try {
-      const { data } = await apiClient.post<Contrat>(`/contrats/admin/classe/${classeId}/assigner`, { nouvelleOffreId });
+      const { data } = await apiClient.post<Contrat>(`/contrats/admin/classe/${classeId}/assigner`, { nouvelleOffreId, periodicite });
       return data;
     } catch (error) {
       throw new Error(extractErrorMessage(error, "Échec de l'assignation de l'offre."));
     }
   },
 
-  assignEstablishmentOfferAsAdmin: async (establishmentId: string, nouvelleOffreId: string): Promise<Contrat> => {
+  assignEstablishmentOfferAsAdmin: async (establishmentId: string, nouvelleOffreId: string, periodicite: 'MENSUEL' | 'ANNUEL' = 'MENSUEL'): Promise<Contrat> => {
     try {
       const { data } = await apiClient.post<Contrat>(`/contrats/admin/etablissement/${establishmentId}/assigner`, {
         nouvelleOffreId,
+        periodicite,
       });
       return data;
     } catch (error) {

@@ -1,7 +1,7 @@
 import React, { useMemo } from 'react';
 import { ActivityIndicator, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { FontAwesome5 } from '@expo/vector-icons';
-import { radius, spacing, typography, useThemeColors } from '../../styles/theme';
+import { radius, spacing, typography, useThemeColors, shadow } from '../../styles/theme';
 import { useT } from '../../i18n';
 
 /**
@@ -225,6 +225,7 @@ const createStyles = (colors: ReturnType<typeof useThemeColors>) =>
       borderColor: colors.border,
       padding: spacing.md,
       gap: 4,
+      ...shadow.sm,
     },
     tileIcon: { width: 28, height: 28, borderRadius: 8, alignItems: 'center', justifyContent: 'center' },
     tileValue: { fontSize: 20, fontWeight: '800' },

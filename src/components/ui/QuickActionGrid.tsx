@@ -21,7 +21,7 @@ const QuickActionGrid = ({ items, onSelect }: QuickActionGridProps) => {
   return (
     <View style={styles.grid}>
       {items.map((item, index) => (
-        <TouchableOpacity key={`${item.label}-${index}`} style={styles.cell} onPress={() => onSelect(item)} activeOpacity={0.7}>
+        <TouchableOpacity key={`${item.label}-${index}`} style={styles.cell} onPress={() => onSelect(item)} activeOpacity={0.7} accessibilityRole="button" accessibilityLabel={item.label}>
           <View style={[styles.iconTile, { backgroundColor: `${item.color}18` }]}>
             <FontAwesome5 name={item.icon} size={17} color={item.color} />
           </View>

@@ -16,12 +16,12 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { EmptyState, LoadingSpinner } from "../../components/ui";
 import StudentJoinClassPage from "./StudentJoinClassPage";
 import StudentClassDetailPage from "./StudentClassDetailPage";
-import { radius, spacing, typography, useThemeColors } from "../../styles/theme";
+import { radius, spacing, typography, useThemeColors, gradients, shadow } from "../../styles/theme";
 import { accederService, classAdminService, coursProgrammerService, learningService } from "../../services/api";
 import type { ClasseResume } from "../../services/api";
 import { ClassEntity } from "../../types";
 import { useUser } from "../../context/UserContext";
-import { useT } from "../../i18n";
+import { useT, translate } from "../../i18n";
 import { useUiStore } from "../../store/useUiStore";
 import { formatDate } from "../../utils/dates";
 import { useHardwareBack } from "../../hooks/useHardwareBack";
@@ -249,7 +249,7 @@ const StudentClassesBody = () => {
       refreshControl={<RefreshControl refreshing={refreshing} onRefresh={handleRefresh} colors={[colors.primary]} />}
     >
       {/* Header */}
-      <LinearGradient colors={["#1d3557", "#457b9d"]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.hero}>
+      <LinearGradient colors={gradients.navy} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.hero}>
         <View style={styles.heroTop}>
           <View style={styles.heroIcon}>
             <FontAwesome5 name="book" size={17} color="#FFFFFF" />
@@ -258,7 +258,7 @@ const StudentClassesBody = () => {
             <Text style={styles.heroTitle}>{t("studentClasses.title")}</Text>
             <Text style={styles.heroSub}>{t("studentClasses.available", { count: userClasses.length })}</Text>
           </View>
-          <TouchableOpacity
+          <TouchableOpacity hitSlop={10}
             style={styles.heroIconBtn}
             onPress={handleRefresh}
             disabled={refreshing}
@@ -315,7 +315,7 @@ const StudentClassesBody = () => {
             placeholderTextColor="rgba(255,255,255,0.6)"
           />
           {search ? (
-            <TouchableOpacity onPress={() => setSearch("")} hitSlop={8}>
+            <TouchableOpacity accessibilityRole="button" accessibilityLabel={translate('a11y.clear')} onPress={() => setSearch("")} hitSlop={8}>
               <FontAwesome5 name="times-circle" size={13} color="rgba(255,255,255,0.75)" solid />
             </TouchableOpacity>
           ) : null}
@@ -384,7 +384,7 @@ const StudentClassesBody = () => {
           return (
             <View key={classe.id} style={[styles.card, isApproved && { borderColor: "rgba(37,99,235,0.35)" }]}>
               {isApproved ? (
-                <LinearGradient colors={["#2563eb", "#4f46e5"]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={styles.accent} />
+                <LinearGradient colors={gradients.primary} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={styles.accent} />
               ) : (
                 <View style={[styles.accent, { backgroundColor: colors.border }]} />
               )}
@@ -449,7 +449,7 @@ const StudentClassesBody = () => {
                 <View style={styles.actionArea}>
                   {isApproved ? (
                     <TouchableOpacity onPress={() => setView({ name: "detail", classe })} activeOpacity={0.85}>
-                      <LinearGradient colors={["#2563eb", "#4f46e5"]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.actionBtn}>
+                      <LinearGradient colors={gradients.primary} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.actionBtn}>
                         <FontAwesome5 name="sign-in-alt" size={13} color="#FFFFFF" />
                         <Text style={styles.actionBtnTextWhite}>{t("learning.classes.enter")}</Text>
                       </LinearGradient>
@@ -576,6 +576,7 @@ const createStyles = (colors: ReturnType<typeof useThemeColors>) =>
       padding: spacing.xl,
       alignItems: "center",
       gap: spacing.sm,
+      ...shadow.card,
     },
     emptyTitle: { ...typography.h4, color: colors.text, textAlign: "center" },
     emptyText: { ...typography.caption, color: colors.textMuted, textAlign: "center", marginBottom: spacing.sm },
@@ -595,6 +596,7 @@ const createStyles = (colors: ReturnType<typeof useThemeColors>) =>
       borderWidth: 1,
       borderColor: colors.border,
       overflow: "hidden",
+      ...shadow.card,
     },
     accent: { height: 6, width: "100%" },
     cardBody: { padding: spacing.lg, gap: spacing.md },

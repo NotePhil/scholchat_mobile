@@ -20,6 +20,8 @@ import { Matiere } from "../../../types";
 import { formatDate as formatServerDate } from "../../../utils/dates";
 import KeyboardInsetView from "../../../components/common/KeyboardInsetView";
 
+import { translate } from "../../../i18n";
+import { gradients, shadow } from "../../../styles/theme";
 // LinearGradient with safe fallback
 let LinearGradient: any;
 try {
@@ -254,7 +256,7 @@ const MatieresBody = () => {
             <Text style={[styles.messageText, { color: message.type === "success" ? "#15803D" : "#B91C1C" }]}>
               {message.text}
             </Text>
-            <TouchableOpacity onPress={() => setMessage({ text: "", type: "" })} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}>
+            <TouchableOpacity accessibilityRole="button" accessibilityLabel={translate('a11y.dismiss')} onPress={() => setMessage({ text: "", type: "" })} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}>
               <FontAwesome5 name="times" size={13} color={message.type === "success" ? "#15803D" : "#B91C1C"} />
             </TouchableOpacity>
           </View>
@@ -272,7 +274,7 @@ const MatieresBody = () => {
               onChangeText={setSearchTerm}
             />
           </View>
-          <TouchableOpacity style={styles.refreshBtn} onPress={load} disabled={loading} accessibilityLabel="Actualiser">
+          <TouchableOpacity hitSlop={10} style={styles.refreshBtn} onPress={load} disabled={loading} accessibilityLabel="Actualiser">
             <FontAwesome5 name="sync-alt" size={14} color={p.text} />
           </TouchableOpacity>
         </View>
@@ -315,10 +317,10 @@ const MatieresBody = () => {
                     </View>
                     {canManage && (
                       <View style={styles.rowActions}>
-                        <TouchableOpacity style={styles.iconBtn} onPress={() => openEdit(m)} accessibilityLabel="Modifier">
-                          <FontAwesome5 name="pencil-alt" size={14} color={p.action} />
+                        <TouchableOpacity hitSlop={10} style={styles.iconBtn} onPress={() => openEdit(m)} accessibilityLabel="Modifier">
+                          <FontAwesome5 name="edit" size={14} color={p.action} />
                         </TouchableOpacity>
-                        <TouchableOpacity style={styles.iconBtn} onPress={() => openDelete(m)} accessibilityLabel="Supprimer">
+                        <TouchableOpacity hitSlop={10} style={styles.iconBtn} onPress={() => openDelete(m)} accessibilityLabel="Supprimer">
                           <FontAwesome5 name="trash-alt" size={14} color={p.action} />
                         </TouchableOpacity>
                       </View>
@@ -336,7 +338,7 @@ const MatieresBody = () => {
                 {startIndex + 1}–{Math.min(endIndex, filtered.length)} / {filtered.length}
               </Text>
               <View style={styles.pageBtns}>
-                <TouchableOpacity
+                <TouchableOpacity hitSlop={10} accessibilityRole="button" accessibilityLabel={translate('common.previous')}
                   style={[styles.pageBtn, currentPage === 1 && styles.pageBtnDisabled]}
                   disabled={currentPage === 1}
                   onPress={() => setCurrentPage((c) => c - 1)}
@@ -356,7 +358,7 @@ const MatieresBody = () => {
                     </TouchableOpacity>
                   )
                 )}
-                <TouchableOpacity
+                <TouchableOpacity hitSlop={10} accessibilityRole="button" accessibilityLabel={translate('common.next')}
                   style={[styles.pageBtn, currentPage === totalPages && styles.pageBtnDisabled]}
                   disabled={currentPage === totalPages}
                   onPress={() => setCurrentPage((c) => c + 1)}
@@ -377,7 +379,7 @@ const MatieresBody = () => {
           <View style={styles.dialog}>
             <View style={styles.dialogHeader}>
               <Text style={styles.dialogTitle}>{modal === "edit" ? "Modifier la Matière" : "Nouvelle Matière"}</Text>
-              <TouchableOpacity onPress={closeModals} style={styles.dialogClose} accessibilityLabel="Fermer">
+              <TouchableOpacity hitSlop={10} onPress={closeModals} style={styles.dialogClose} accessibilityLabel="Fermer">
                 <FontAwesome5 name="times" size={16} color={p.sub} />
               </TouchableOpacity>
             </View>
@@ -442,7 +444,7 @@ const MatieresBody = () => {
                 <Text style={styles.cancelText}>Annuler</Text>
               </TouchableOpacity>
               <TouchableOpacity onPress={confirmDelete} disabled={saving} style={saving && { opacity: 0.5 }} activeOpacity={0.85}>
-                <LinearGradient colors={["#EF4444", "#DC2626"]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={styles.primaryBtn}>
+                <LinearGradient colors={gradients.danger} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={styles.primaryBtn}>
                   {saving ? <ActivityIndicator size="small" color="#FFFFFF" /> : <FontAwesome5 name="trash-alt" size={13} color="#FFFFFF" />}
                   <Text style={styles.primaryText}>{saving ? "Suppression..." : "Supprimer"}</Text>
                 </LinearGradient>
@@ -466,11 +468,7 @@ const createStyles = (p: Palette) =>
       borderRadius: 16,
       borderWidth: 1,
       borderColor: p.border,
-      shadowColor: "#000",
-      shadowOpacity: 0.05,
-      shadowRadius: 3,
-      shadowOffset: { width: 0, height: 1 },
-      elevation: 1,
+      ...shadow.card,
     },
 
     // Header
@@ -564,7 +562,7 @@ const createStyles = (p: Palette) =>
 
     // Dialogs
     overlay: { flex: 1, backgroundColor: "rgba(0,0,0,0.5)", justifyContent: "center", padding: 16 },
-    dialog: { backgroundColor: p.card, borderRadius: 16, overflow: "hidden", maxHeight: "90%" },
+    dialog: { backgroundColor: p.card, borderRadius: 16, overflow: "hidden", maxHeight: "90%", ...shadow.hero },
     dialogHeader: {
       flexDirection: "row",
       alignItems: "center",

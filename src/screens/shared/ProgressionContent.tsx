@@ -2,7 +2,7 @@ import React, { useMemo } from "react";
 import { StyleSheet, Text, TouchableOpacity, View } from "react-native";
 import { FontAwesome5 } from "@expo/vector-icons";
 import { ProgressBar, StatTile, scoreColor } from "../../components/common/LearningUI";
-import { radius, spacing, typography, useThemeColors } from "../../styles/theme";
+import { radius, spacing, typography, useThemeColors, shadow } from "../../styles/theme";
 import { fmtNote, pct } from "../../services/api";
 import type { EleveProgression } from "../../services/api";
 import { formatDate } from "../../utils/dates";
@@ -128,7 +128,7 @@ const ProgressionContent = ({ data, onOpenCourse, onOpenDevoirs }: Props) => {
 const createStyles = (colors: ReturnType<typeof useThemeColors>) =>
   StyleSheet.create({
     tiles: { flexDirection: "row", flexWrap: "wrap", gap: spacing.sm },
-    card: { backgroundColor: colors.surface, borderRadius: radius.md, borderWidth: 1, borderColor: colors.border, padding: spacing.md, gap: spacing.sm },
+    card: { backgroundColor: colors.surface, borderRadius: radius.md, borderWidth: 1, borderColor: colors.border, padding: spacing.md, gap: spacing.sm, ...shadow.card },
     title: { ...typography.bodyBold, color: colors.text },
     muted: { ...typography.caption, color: colors.textMuted },
     row: { gap: 6, paddingVertical: 6 },

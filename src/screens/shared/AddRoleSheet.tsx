@@ -224,7 +224,7 @@ const AddRoleSheet = ({ visible, onClose, initialType, onDone }: AddRoleSheetPro
       <BottomSheet visible={visible} onClose={onClose} title={done.title}>
         <View style={styles.doneWrap}>
           <View style={[styles.doneIcon, { backgroundColor: done.pending ? `${colors.warning}22` : `${colors.success}22` }]}>
-            <FontAwesome5 name={done.pending ? "paper-plane" : "check"} size={24} color={done.pending ? colors.warningDark : colors.success} />
+            <FontAwesome5 name={done.pending ? "paper-plane" : "check"} size={24} color={done.pending ? colors.warningText : colors.success} />
           </View>
           <Text style={styles.doneText}>{done.message}</Text>
         </View>
@@ -284,7 +284,7 @@ const AddRoleSheet = ({ visible, onClose, initialType, onDone }: AddRoleSheetPro
         {type === "professeur" ? (
           <View>
             <View style={styles.infoBox}>
-              <FontAwesome5 name="info-circle" size={13} color={colors.infoDark} />
+              <FontAwesome5 name="info-circle" size={13} color={colors.infoText} />
               <Text style={styles.infoText}>{t("addRoleFlow.docsOnlyIntro", { name: fullName || "—", email })}</Text>
             </View>
             <Input
@@ -321,7 +321,7 @@ const AddRoleSheet = ({ visible, onClose, initialType, onDone }: AddRoleSheetPro
         {type === "eleve" ? (
           <View>
             <View style={styles.infoBox}>
-              <FontAwesome5 name="info-circle" size={13} color={colors.infoDark} />
+              <FontAwesome5 name="info-circle" size={13} color={colors.infoText} />
               <Text style={styles.infoText}>{t("addRoleFlow.studentIntro")}</Text>
             </View>
             <Input

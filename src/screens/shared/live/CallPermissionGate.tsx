@@ -15,6 +15,7 @@ import {
 } from './callPermissions';
 import { LIVE } from './liveTheme';
 
+import { gradients } from '../../../styles/theme';
 interface Props {
   mode: CallMode;
   isHost: boolean;
@@ -108,7 +109,7 @@ const CallPermissionGate = ({ mode, isHost, coursTitle, onReady, onCancel }: Pro
   return (
     <View style={styles.root}>
       <ScrollView contentContainerStyle={styles.scroll}>
-        <LinearGradient colors={['#4F46E5', '#9333EA']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.hero}>
+        <LinearGradient colors={gradients.brand} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.hero}>
           <FontAwesome5 name="video" size={30} color="#FFFFFF" />
         </LinearGradient>
         {coursTitle ? (

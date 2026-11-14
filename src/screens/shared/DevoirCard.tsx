@@ -3,7 +3,7 @@ import { StyleSheet, Text, TouchableOpacity, View } from "react-native";
 import { useNavigation } from "@react-navigation/native";
 import { FontAwesome5 } from "@expo/vector-icons";
 import { Badge } from "../../components/ui";
-import { radius, spacing, typography, useThemeColors } from "../../styles/theme";
+import { radius, spacing, typography, useThemeColors, shadow } from "../../styles/theme";
 import { useT } from "../../i18n";
 import { formatDate } from "../../utils/dates";
 import { DEVOIR_STATUS_KEY, DevoirItem, ExerciseAttemptParams, ExerciseResultParams } from "../../utils/devoirs";
@@ -145,7 +145,7 @@ const DevoirCard = ({ item: d, readOnly = false, learnerName, onAttempt, onResul
 
       {d.isPending ? (
         <View style={styles.pendingBox}>
-          <FontAwesome5 name="clock" size={12} color={colors.warningDark} />
+          <FontAwesome5 name="clock" size={12} color={colors.warningText} />
           <Text style={styles.pendingText}>{t("devoirs.pendingCorrection")}</Text>
         </View>
       ) : null}
@@ -184,6 +184,7 @@ const createStyles = (colors: ReturnType<typeof useThemeColors>) =>
       paddingTop: spacing.md + 3,
       marginBottom: spacing.md,
       overflow: "hidden",
+      ...shadow.card,
     },
     cardBar: { position: "absolute", top: 0, left: 0, right: 0, height: 3 },
     cardTop: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", gap: spacing.sm, marginBottom: spacing.sm },
@@ -216,7 +217,7 @@ const createStyles = (colors: ReturnType<typeof useThemeColors>) =>
       borderColor: colors.warning,
       marginBottom: spacing.sm,
     },
-    pendingText: { ...typography.caption, color: colors.warningDark, flex: 1 },
+    pendingText: { ...typography.caption, color: colors.warningText, flex: 1 },
     footer: {
       flexDirection: "row",
       alignItems: "center",

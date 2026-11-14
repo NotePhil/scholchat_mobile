@@ -7,6 +7,7 @@ import { exerciseService, matiereService, questionService } from '../../../../se
 import { useUser } from '../../../../context/UserContext';
 import { Exercise, Matiere } from '../../../../types';
 
+import { translate } from '../../../../i18n';
 interface QuestionDraft {
   id: string;
   existingId?: string;
@@ -291,7 +292,7 @@ const CreateExerciseModal = ({ visible, onClose, onCreated, editingExercise }: C
 
           <View style={styles.questionsHeader}>
             <Text style={styles.label}>Questions (QCM)</Text>
-            <TouchableOpacity onPress={() => setQuestions((prev) => [...prev, emptyQuestion()])}>
+            <TouchableOpacity hitSlop={10} accessibilityRole="button" accessibilityLabel={translate('a11y.add')} onPress={() => setQuestions((prev) => [...prev, emptyQuestion()])}>
               <FontAwesome5 name="plus-circle" size={20} color={colors.primary} />
             </TouchableOpacity>
           </View>
@@ -301,8 +302,8 @@ const CreateExerciseModal = ({ visible, onClose, onCreated, editingExercise }: C
               <View style={styles.questionCardHeader}>
                 <Text style={styles.questionCardTitle}>Question {qIndex + 1}</Text>
                 {questions.length > 1 && (
-                  <TouchableOpacity onPress={() => handleRemoveQuestion(q)}>
-                    <FontAwesome5 name="trash" size={14} color={colors.danger} />
+                  <TouchableOpacity hitSlop={10} accessibilityRole="button" accessibilityLabel={translate('common.delete')} onPress={() => handleRemoveQuestion(q)}>
+                    <FontAwesome5 name="trash-alt" size={14} color={colors.danger} />
                   </TouchableOpacity>
                 )}
               </View>
@@ -313,7 +314,7 @@ const CreateExerciseModal = ({ visible, onClose, onCreated, editingExercise }: C
               />
               {q.options.map((opt, optIndex) => (
                 <View key={optIndex} style={styles.optionRow}>
-                  <TouchableOpacity onPress={() => updateQuestion(q.id, { correctIndex: optIndex })}>
+                  <TouchableOpacity hitSlop={10} onPress={() => updateQuestion(q.id, { correctIndex: optIndex })}>
                     <FontAwesome5
                       name={q.correctIndex === optIndex ? 'check-circle' : 'circle'}
                       solid={q.correctIndex === optIndex}

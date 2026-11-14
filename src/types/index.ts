@@ -231,6 +231,8 @@ export interface MessageContactClass {
   id: string;
   nom?: string;
   niveau?: string;
+  /** Parent: his children who are members of this class. */
+  eleveIds?: string[];
 }
 
 export interface ApiSuccess {

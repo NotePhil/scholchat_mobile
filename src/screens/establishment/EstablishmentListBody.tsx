@@ -2,13 +2,14 @@ import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { ScrollView, StyleSheet, Text, TouchableOpacity, View } from "react-native";
 import { FontAwesome5 } from "@expo/vector-icons";
 import { Badge, Button, EmptyState, LoadingSpinner } from "../../components/ui";
-import { colors, spacing, typography, useThemeColors } from "../../styles/theme";
+import { colors, spacing, typography, useThemeColors, shadow } from "../../styles/theme";
 import { establishmentService } from "../../services/api";
 import { CreateEstablishmentSheet } from "../admin/components/CreateEstablishmentSheet";
 import { Etablissement } from "../../types";
 import { useUser } from "../../context/UserContext";
 import EstablishmentDetails from "./EstablishmentDetails";
 
+import { translate } from "../../i18n";
 /**
  * Gestionnaire's own "Mes établissements" — view and edit only, with the same
  * edit form as admin's (CreateEstablishmentSheet). Creating and deleting an
@@ -81,7 +82,7 @@ const EstablishmentListBody = () => {
               </TouchableOpacity>
               <View style={styles.cardActions}>
                 <Button label="Gérer" variant="secondary" onPress={() => setManagedEstId(est.id)} style={{ flex: 1 }} />
-                <TouchableOpacity style={styles.iconBtn} onPress={() => setEditingEstablishment(est)}>
+                <TouchableOpacity hitSlop={10} accessibilityRole="button" accessibilityLabel={translate('common.edit')} style={styles.iconBtn} onPress={() => setEditingEstablishment(est)}>
                   <FontAwesome5 name="edit" size={16} color={colors.success} />
                 </TouchableOpacity>
               </View>
@@ -111,10 +112,10 @@ const createStyles = (colors: ReturnType<typeof useThemeColors>) => StyleSheet.c
     marginTop: 20,
     marginBottom: spacing.md,
   },
-  title: { ...typography.h1, color: colors.text },
+  title: { ...typography.pageTitle, color: colors.text },
   list: { flex: 1, paddingHorizontal: 16 },
   error: { color: colors.danger, marginBottom: spacing.md },
-  card: { backgroundColor: colors.surface, borderRadius: 12, padding: spacing.md, marginBottom: spacing.md },
+  card: { backgroundColor: colors.surface, borderRadius: 12, padding: spacing.md, marginBottom: spacing.md, ...shadow.card },
   cardHeader: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", gap: spacing.sm },
   cardTitle: { ...typography.bodyBold, color: colors.text, flex: 1 },
   cardMeta: { ...typography.caption, color: colors.textMuted, marginTop: 2 },

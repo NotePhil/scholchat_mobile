@@ -3,7 +3,7 @@ import { Alert, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'rea
 import { FontAwesome5 } from '@expo/vector-icons';
 import { Badge, BottomSheet, Button, EmptyState, Input, LoadingSpinner } from '../../../../components/ui';
 import DateTimeField from '../../../../components/common/DateTimeField';
-import { colors, radius, spacing, typography, useThemeColors } from '../../../../styles/theme';
+import { colors, radius, spacing, typography, useThemeColors, shadow } from '../../../../styles/theme';
 import { classService } from '../../../../services/classService';
 import { exerciseProgrammerService, userService } from '../../../../services/api';
 import { useUser } from '../../../../context/UserContext';
@@ -341,7 +341,7 @@ const ScheduleExerciseModal = ({ visible, onClose, onScheduled, exercises }: Sch
                     ) : null}
                     {prog.isOwn ? (
                       <TouchableOpacity style={styles.deleteBtn} onPress={() => handleDelete(prog)} disabled={deletingId === prog.id}>
-                        <FontAwesome5 name="trash" size={12} color={colors.danger} />
+                        <FontAwesome5 name="trash-alt" size={12} color={colors.danger} />
                         <Text style={styles.deleteBtnText}>{deletingId === prog.id ? 'Suppression...' : 'Supprimer'}</Text>
                       </TouchableOpacity>
                     ) : null}
@@ -541,7 +541,7 @@ const createStyles = (colors: ReturnType<typeof useThemeColors>) => StyleSheet.c
   },
   newButtonText: { ...typography.bodyBold, color: colors.white },
   progList: { maxHeight: 340 },
-  progCard: { backgroundColor: colors.surface, borderRadius: radius.md, borderWidth: 1, borderColor: colors.border, padding: spacing.md, marginBottom: spacing.sm },
+  progCard: { backgroundColor: colors.surface, borderRadius: radius.md, borderWidth: 1, borderColor: colors.border, padding: spacing.md, marginBottom: spacing.sm, ...shadow.card },
   progHeader: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, marginBottom: spacing.xs },
   progName: { ...typography.bodyBold, color: colors.text, flex: 1 },
   progBadgeRow: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.xs, marginBottom: spacing.xs },

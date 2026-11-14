@@ -27,6 +27,7 @@ import ProfessorDocumentsSection from "./ProfessorDocumentsSection";
 import LanguageSwitch from "../../components/common/LanguageSwitch";
 import { TranslationKey, translate, useT } from "../../i18n";
 
+import { shadow } from "../../styles/theme";
 // LinearGradient with safe fallback
 let LinearGradient: any;
 try {
@@ -834,11 +835,7 @@ const createStyles = (p: Palette) =>
       borderRadius: 16,
       borderWidth: 1,
       borderColor: p.border,
-      shadowColor: "#000",
-      shadowOpacity: 0.05,
-      shadowRadius: 3,
-      shadowOffset: { width: 0, height: 1 },
-      elevation: 1,
+      ...shadow.card,
     },
 
     // Header

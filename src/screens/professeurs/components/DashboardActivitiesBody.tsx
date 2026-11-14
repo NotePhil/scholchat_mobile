@@ -26,7 +26,7 @@ import { useUiStore } from "../../../store/useUiStore";
 import { useMountedRef } from "../../../hooks/useMountedRef";
 import { translate, useT } from "../../../i18n";
 import { useThemeStore } from "../../../store/useThemeStore";
-import { useThemeColors } from "../../../styles/theme";
+import { useThemeColors, gradients, shadow } from "../../../styles/theme";
 import { ActivityEvent } from "../../../types";
 import { formatDateTime, serverDateMs } from "../../../utils/dates";
 import { computeEventStatus } from "../../../utils/eventStatus";
@@ -382,7 +382,7 @@ const DashboardActivitiesBody = () => {
       base.splice(base.findIndex((t) => t.key === "participating"), 1);
     }
     if (canCreateEvent) {
-      base.splice(1, 0, { key: "mine", label: "Mes publications", labelMobile: "Mes posts", icon: "pencil-alt", color: "#4F46E5", bg: "#EEF2FF", bgDark: "rgba(49,46,129,0.3)" });
+      base.splice(1, 0, { key: "mine", label: "Mes publications", labelMobile: "Mes posts", icon: "edit", color: "#4F46E5", bg: "#EEF2FF", bgDark: "rgba(49,46,129,0.3)" });
     } else {
       base.push({ key: "past", label: "Passés", labelMobile: "Passés", icon: "clock", color: "#D97706", bg: "#FFFBEB", bgDark: "rgba(120,53,15,0.3)" });
     }
@@ -634,7 +634,7 @@ const DashboardActivitiesBody = () => {
           <FontAwesome5 name="chevron-down" size={11} color={colors.textMuted} />
         </TouchableOpacity>
         {canCreateEvent ? (
-          <TouchableOpacity style={styles.plusBtn} onPress={openCreate} activeOpacity={0.85}>
+          <TouchableOpacity hitSlop={10} accessibilityRole="button" accessibilityLabel={translate('a11y.add')} style={styles.plusBtn} onPress={openCreate} activeOpacity={0.85}>
             <FontAwesome5 name="plus" size={16} color="#FFFFFF" />
           </TouchableOpacity>
         ) : null}
@@ -764,7 +764,7 @@ const DashboardActivitiesBody = () => {
           <View style={[styles.sheet, { paddingBottom: insets.bottom + 20 }]}>
             <View style={styles.sheetHeader}>
               <Text style={styles.sheetTitle}>Filtrer le fil</Text>
-              <TouchableOpacity style={styles.sheetClose} onPress={() => setShowFilterSheet(false)}>
+              <TouchableOpacity hitSlop={10} accessibilityRole="button" accessibilityLabel={translate('a11y.close')} style={styles.sheetClose} onPress={() => setShowFilterSheet(false)}>
                 <FontAwesome5 name="times" size={14} color={colors.textMuted} />
               </TouchableOpacity>
             </View>
@@ -888,7 +888,7 @@ const ActivityCard = memo(
         <View style={styles.cardBody}>
           {/* Header: avatar, author, role, date, status, edit/delete */}
           <View style={styles.authorRow}>
-            <LinearGradient colors={["#2563EB", "#4F46E5"]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.avatar}>
+            <LinearGradient colors={gradients.primary} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.avatar}>
               <Text style={styles.avatarText}>{a.user.name.charAt(0).toUpperCase() || "U"}</Text>
             </LinearGradient>
             <View style={{ flex: 1, minWidth: 0 }}>
@@ -906,17 +906,17 @@ const ActivityCard = memo(
                 {a.timestamp ? <Text style={styles.timestamp}>{a.timestamp}</Text> : null}
                 {statusLabel ? (
                   <View style={[styles.statusChip, { backgroundColor: status ? (isDark ? status.bgDark : status.bg) : colors.surfaceElevated }]}>
-                    <Text style={[styles.statusText, { color: status?.fg ?? colors.textMuted }]}>{statusLabel}</Text>
+                    <Text style={[styles.statusText, { color: status ? (isDark ? status.bg : status.fg) : colors.textMuted }]}>{statusLabel}</Text>
                   </View>
                 ) : null}
               </View>
             </View>
             {canEdit ? (
               <View style={styles.ownerActions}>
-                <TouchableOpacity style={styles.ownerBtn} onPress={onEdit} hitSlop={{ top: 6, bottom: 6, left: 6, right: 6 }}>
-                  <FontAwesome5 name="pencil-alt" size={14} color={colors.textLight} />
+                <TouchableOpacity accessibilityRole="button" accessibilityLabel={translate('common.edit')} style={styles.ownerBtn} onPress={onEdit} hitSlop={{ top: 6, bottom: 6, left: 6, right: 6 }}>
+                  <FontAwesome5 name="edit" size={14} color={colors.textLight} />
                 </TouchableOpacity>
-                <TouchableOpacity style={styles.ownerBtn} onPress={onDelete} disabled={deleting} hitSlop={{ top: 6, bottom: 6, left: 6, right: 6 }}>
+                <TouchableOpacity accessibilityRole="button" accessibilityLabel={translate('common.delete')} style={styles.ownerBtn} onPress={onDelete} disabled={deleting} hitSlop={{ top: 6, bottom: 6, left: 6, right: 6 }}>
                   {deleting ? <ActivityIndicator size="small" color={colors.textLight} /> : <FontAwesome5 name="trash-alt" size={14} color={colors.textLight} />}
                 </TouchableOpacity>
               </View>
@@ -1000,7 +1000,7 @@ const ActivityCard = memo(
 
         {/* Like / Comment / Participate / Share */}
         <View style={styles.actionsRow}>
-          <TouchableOpacity
+          <TouchableOpacity hitSlop={10} accessibilityRole="button" accessibilityLabel={translate('a11y.like')}
             style={[styles.actionBtn, a.isLiked && { backgroundColor: isDark ? "rgba(127,29,29,0.25)" : "#FEF2F2" }]}
             onPress={() => onLike(a)}
             disabled={liking}
@@ -1011,18 +1011,18 @@ const ActivityCard = memo(
               <FontAwesome5 name="heart" solid={a.isLiked} size={16} color={a.isLiked ? "#DC2626" : colors.textMuted} />
             )}
           </TouchableOpacity>
-          <TouchableOpacity style={styles.actionBtn} onPress={() => setShowComments((v) => !v)}>
+          <TouchableOpacity hitSlop={10} accessibilityRole="button" accessibilityLabel={translate('a11y.comments')} style={styles.actionBtn} onPress={() => setShowComments((v) => !v)}>
             <FontAwesome5 name="comment" size={16} color={colors.textMuted} />
           </TouchableOpacity>
           {canParticipate ? (
-            <TouchableOpacity
+            <TouchableOpacity hitSlop={10} accessibilityRole="button" accessibilityLabel={translate('a11y.participate')}
               style={[styles.actionBtn, a.isParticipating && { backgroundColor: isDark ? "rgba(20,83,45,0.25)" : "#F0FDF4" }]}
               onPress={() => onParticipate(a)}
             >
               <FontAwesome5 name="user-plus" size={15} color={a.isParticipating ? "#16A34A" : colors.textMuted} />
             </TouchableOpacity>
           ) : null}
-          <TouchableOpacity
+          <TouchableOpacity hitSlop={10} accessibilityRole="button" accessibilityLabel={translate('a11y.share')}
             style={styles.actionBtn}
             onPress={() => Share.share({ title: a.titre, message: `${a.titre}\n\n${a.description}` }).catch(() => {})}
           >
@@ -1037,7 +1037,7 @@ const ActivityCard = memo(
               <View style={styles.commentsList}>
                 {a.comments.map((c) => (
                   <View key={c.id} style={[styles.commentRow, c.isCurrentUser && { flexDirection: "row-reverse" }]}>
-                    <LinearGradient colors={["#3B82F6", "#6366F1"]} style={styles.commentAvatar}>
+                    <LinearGradient colors={gradients.primary} style={styles.commentAvatar}>
                       <Text style={styles.commentAvatarText}>{initialsOf(c.authorName)}</Text>
                     </LinearGradient>
                     <View style={{ flex: 1, maxWidth: "75%", alignItems: c.isCurrentUser ? "flex-end" : "flex-start" }}>
@@ -1076,7 +1076,7 @@ const ActivityCard = memo(
               </View>
             ) : null}
             <View style={styles.commentInputRow}>
-              <LinearGradient colors={["#2563EB", "#4F46E5"]} style={styles.commentAvatar}>
+              <LinearGradient colors={gradients.primary} style={styles.commentAvatar}>
                 <Text style={styles.commentAvatarText}>{initialsOf(myName)}</Text>
               </LinearGradient>
               <View style={styles.commentInputWrap}>
@@ -1089,7 +1089,7 @@ const ActivityCard = memo(
                   onSubmitEditing={send}
                   returnKeyType="send"
                 />
-                <TouchableOpacity onPress={send} disabled={!draft.trim()} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}>
+                <TouchableOpacity accessibilityRole="button" accessibilityLabel={translate('a11y.send')} onPress={send} disabled={!draft.trim()} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}>
                   <FontAwesome5 name="paper-plane" size={14} color={draft.trim() ? "#3B82F6" : colors.textLight} />
                 </TouchableOpacity>
               </View>
@@ -1307,7 +1307,7 @@ const createStyles = (colors: ReturnType<typeof useThemeColors>, isDark: boolean
     sheetItemTextActive: { fontWeight: "600", color: isDark ? "#93C5FD" : "#1D4ED8" },
 
     dialogBackdrop: { flex: 1, alignItems: "center", justifyContent: "center", padding: 16, backgroundColor: "rgba(0,0,0,0.6)" },
-    dialog: { width: "100%", maxWidth: 380, backgroundColor: colors.surface, borderRadius: 16, padding: 24 },
+    dialog: { width: "100%", maxWidth: 380, backgroundColor: colors.surface, borderRadius: 16, padding: 24, ...shadow.hero },
     dialogIcon: {
       width: 48,
       height: 48,

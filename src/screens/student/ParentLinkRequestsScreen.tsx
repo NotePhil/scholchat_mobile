@@ -24,7 +24,7 @@ const ParentLinkRequestsScreen = () => {
   return (
     <View style={[styles.container, { paddingTop: insets.top }]}>
       <View style={styles.header}>
-        <TouchableOpacity onPress={back} style={styles.iconButton} accessibilityLabel={t("common.back")}>
+        <TouchableOpacity hitSlop={10} onPress={back} style={styles.iconButton} accessibilityLabel={t("common.back")}>
           <FontAwesome5 name="arrow-left" size={18} color={colors.text} />
         </TouchableOpacity>
         <Text style={styles.title} numberOfLines={1}>

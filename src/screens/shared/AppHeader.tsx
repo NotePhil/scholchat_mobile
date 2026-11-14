@@ -13,7 +13,7 @@ import { useMessagesRealtime } from "../../hooks/useMessagesRealtime";
 import { formatNotificationDate, getNotificationIcon } from "../../services/notificationRouting";
 import { openNotification } from "../../services/notificationNavigation";
 import type { NotificationItem } from "../../store/useNotificationsStore";
-import { colors, radius, spacing, typography, useThemeColors } from "../../styles/theme";
+import { colors, radius, shadow, spacing, typography, useThemeColors } from "../../styles/theme";
 import { confirmLogout } from "../../utils/confirmLogout";
 import RoleSwitchSheet from "./RoleSwitchSheet";
 import AddRoleSheet from "./AddRoleSheet";
@@ -48,6 +48,8 @@ const AppHeader = ({ roleLabel, accentColor = colors.primary, onLogout, onNaviga
   const themeColors = useThemeColors();
   const styles = useMemo(() => createStyles(themeColors), [themeColors]);
   const themeMode = useThemeStore((s) => s.mode);
+  // Parent "child" accent (purple). #9333EA is ~2.9:1 on the dark surface, so it lightens there.
+  const childAccent = themeMode === "dark" ? "#C4B5FD" : "#9333EA";
   const toggleThemeMode = useThemeStore((s) => s.toggleMode);
   const loadThemeMode = useThemeStore((s) => s.loadMode);
 
@@ -75,7 +77,9 @@ const AppHeader = ({ roleLabel, accentColor = colors.primary, onLogout, onNaviga
   const canSwitchRole = currentRole !== "student" && (availableRoles.length > 1 || pendingRoles.length > 0);
 
   const name = user?.username || `${user?.prenom ?? ""} ${user?.nom ?? ""}`.trim() || roleLabel;
-  const initial = name.charAt(0).toUpperCase();
+  // Always the first name's initial when known, so the avatar does not change letter from one
+  // screen to the next (the login response and the loaded profile order the names differently).
+  const initial = (user?.prenom?.trim() || user?.nom?.trim() || name).charAt(0).toUpperCase();
 
   // Real-time push for notifications AND messages over the app's single shared STOMP
   // connection (initial fetch + one catch-up re-fetch after a reconnect, no polling) — for
@@ -170,6 +174,7 @@ const AppHeader = ({ roleLabel, accentColor = colors.primary, onLogout, onNaviga
                 style={[styles.roleSwitchBtn, { borderColor: accentColor }]}
                 onPress={() => setShowRoleSheet(true)}
                 activeOpacity={0.7}
+                hitSlop={{ top: 12, bottom: 12, left: 3, right: 3 }}
                 accessibilityRole="button"
                 accessibilityLabel={t("roles.switchTitle")}
               >
@@ -181,17 +186,18 @@ const AppHeader = ({ roleLabel, accentColor = colors.primary, onLogout, onNaviga
             {/* Child Switcher for Parents */}
             {isParent && children.length > 0 && (
               <TouchableOpacity
-                style={styles.childSwitchBtn}
+                style={[styles.childSwitchBtn, { borderColor: `${childAccent}66`, backgroundColor: `${childAccent}1A` }]}
                 onPress={() => setShowChildSheet(true)}
                 activeOpacity={0.7}
+                hitSlop={{ top: 12, bottom: 12, left: 3, right: 3 }}
                 accessibilityRole="button"
                 accessibilityLabel={t("header.myChildren")}
               >
-                <FontAwesome5 name="child" size={11} color="#9333EA" />
-                <Text style={styles.childSwitchText} numberOfLines={1}>
+                <FontAwesome5 name="child" size={11} color={childAccent} />
+                <Text style={[styles.childSwitchText, { color: childAccent }]} numberOfLines={1}>
                   {selectedChild ? `${selectedChild.prenom ?? t("header.child")}` : t("header.child")}
                 </Text>
-                <FontAwesome5 name="chevron-down" size={9} color="#9333EA" />
+                <FontAwesome5 name="chevron-down" size={9} color={childAccent} />
               </TouchableOpacity>
             )}
 
@@ -200,6 +206,7 @@ const AppHeader = ({ roleLabel, accentColor = colors.primary, onLogout, onNaviga
               style={styles.themeBtn}
               onPress={toggleThemeMode}
               activeOpacity={0.7}
+              hitSlop={{ top: 10, bottom: 10, left: 3, right: 3 }}
               accessibilityRole="button"
               accessibilityLabel={themeMode === "dark" ? t("header.lightMode") : t("header.darkMode")}
             >
@@ -217,7 +224,10 @@ const AppHeader = ({ roleLabel, accentColor = colors.primary, onLogout, onNaviga
                 if (!showNotifications) refreshNotifications();
                 setShowNotifications(!showNotifications);
               }}
-              accessibilityLabel={t("notifications.title")}
+              hitSlop={{ top: 8, bottom: 8, left: 3, right: 3 }}
+              accessibilityRole="button"
+              accessibilityState={{ expanded: showNotifications }}
+              accessibilityLabel={unreadCount > 0 ? `${t("notifications.title")}, ${unreadCount}` : t("notifications.title")}
             >
               <FontAwesome5 name="bell" size={17} color={themeColors.textMuted} />
               {unreadCount > 0 && (
@@ -231,6 +241,7 @@ const AppHeader = ({ roleLabel, accentColor = colors.primary, onLogout, onNaviga
             <TouchableOpacity
               style={styles.iconButton}
               onPress={() => confirmLogout(onLogout)}
+              hitSlop={{ top: 8, bottom: 8, left: 3, right: 6 }}
               accessibilityRole="button"
               accessibilityLabel={t("logout.title")}
             >
@@ -323,16 +334,18 @@ const AppHeader = ({ roleLabel, accentColor = colors.primary, onLogout, onNaviga
                   key={c.id}
                   style={[
                     styles.childCard,
-                    isSelected && { borderColor: "#9333EA", backgroundColor: "#9333EA1A" },
+                    isSelected && { borderColor: childAccent, backgroundColor: `${childAccent}1A` },
                   ]}
                   onPress={() => {
                     setSelectedChildId(c.id);
                     setShowChildSheet(false);
                   }}
                   activeOpacity={0.7}
+                  accessibilityRole="button"
+                  accessibilityState={{ selected: isSelected }}
                 >
                   <View style={[styles.childAvatar, isSelected && { backgroundColor: "#9333EA" }]}>
-                    <Text style={[styles.childAvatarText, isSelected && { color: themeColors.white }]}>
+                    <Text style={[styles.childAvatarText, { color: childAccent }, isSelected && { color: themeColors.white }]}>
                       {(c.prenom || "?").charAt(0).toUpperCase()}
                     </Text>
                   </View>
@@ -340,7 +353,7 @@ const AppHeader = ({ roleLabel, accentColor = colors.primary, onLogout, onNaviga
                     <Text style={styles.childName}>{c.prenom} {c.nom}</Text>
                     {c.classeNom ? <Text style={styles.childSub}>{c.classeNom}</Text> : null}
                   </View>
-                  {isSelected && <FontAwesome5 name="check-circle" size={16} color="#9333EA" />}
+                  {isSelected && <FontAwesome5 name="check-circle" size={16} color={childAccent} solid />}
                 </TouchableOpacity>
               );
             })}
@@ -360,10 +373,7 @@ const createStyles = (colors: ReturnType<typeof useThemeColors>) => StyleSheet.c
     backgroundColor: colors.surface,
     borderBottomWidth: 1,
     borderBottomColor: colors.border,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 1 },
-    shadowOpacity: 0.05,
-    shadowRadius: 3,
+    ...shadow.sm,
     elevation: 3,
     zIndex: 1001,
   },
@@ -379,10 +389,8 @@ const createStyles = (colors: ReturnType<typeof useThemeColors>) => StyleSheet.c
     alignItems: "center",
     justifyContent: "center",
     marginRight: spacing.sm,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 2 },
+    ...shadow.sm,
     shadowOpacity: 0.15,
-    shadowRadius: 3,
     elevation: 3,
   },
   avatarText: { color: colors.white, fontSize: 15, fontWeight: "700" },
@@ -409,11 +417,9 @@ const createStyles = (colors: ReturnType<typeof useThemeColors>) => StyleSheet.c
     paddingVertical: 4,
     borderRadius: radius.sm,
     borderWidth: 1,
-    borderColor: "#D8B4FE",
-    backgroundColor: "#9333EA1A",
     maxWidth: 90,
   },
-  childSwitchText: { fontSize: 11, fontWeight: "700", color: "#9333EA" },
+  childSwitchText: { fontSize: 11, fontWeight: "700", flexShrink: 1 },
   themeBtn: {
     padding: 6,
     borderRadius: radius.sm,
@@ -441,11 +447,9 @@ const createStyles = (colors: ReturnType<typeof useThemeColors>) => StyleSheet.c
     backgroundColor: colors.surface,
     borderRadius: 12,
     padding: spacing.md,
-    shadowColor: "#000",
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.15,
-    shadowRadius: 12,
-    elevation: 8,
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: colors.border,
+    ...shadow.hero,
     zIndex: 1002,
     maxHeight: 440,
   },
@@ -475,17 +479,18 @@ const createStyles = (colors: ReturnType<typeof useThemeColors>) => StyleSheet.c
     borderWidth: 1,
     borderColor: colors.border,
     backgroundColor: colors.surface,
+    ...shadow.card,
   },
   childAvatar: {
     width: 36,
     height: 36,
     borderRadius: 18,
-    backgroundColor: "#E9D5FF",
+    backgroundColor: colors.purpleLight,
     alignItems: "center",
     justifyContent: "center",
     marginRight: spacing.sm,
   },
-  childAvatarText: { fontSize: 14, fontWeight: "700", color: "#7C3AED" },
+  childAvatarText: { fontSize: 14, fontWeight: "700" },
   childName: { ...typography.bodyBold, fontSize: 14, color: colors.text },
   childSub: { ...typography.caption, color: colors.textMuted, fontSize: 11 },
 });

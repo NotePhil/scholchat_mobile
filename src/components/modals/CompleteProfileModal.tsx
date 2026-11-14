@@ -43,7 +43,7 @@ const CompleteProfileModal: React.FC<CompleteProfileModalProps> = ({
     <BottomSheet visible={visible} onClose={onClose} title={t('profVerification.missing.title')}>
       <ScrollView showsVerticalScrollIndicator={false} style={styles.scroll} keyboardShouldPersistTaps="handled">
         <View style={styles.banner}>
-          <FontAwesome5 name="exclamation-triangle" size={18} color={colors.warningDark} style={styles.bannerIcon} />
+          <FontAwesome5 name="exclamation-triangle" size={18} color={colors.warningText} style={styles.bannerIcon} />
           <View style={styles.bannerTextContainer}>
             <Text style={styles.bannerTitle}>{t('profVerification.docs.incompleteTitle')}</Text>
             <Text style={styles.bannerSubtitle}>{t('profVerification.docs.incompleteCount', { count: missingDocs.length })}</Text>

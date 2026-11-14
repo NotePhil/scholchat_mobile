@@ -5,7 +5,7 @@ import { useNavigation } from '@react-navigation/native';
 import ImageViewerModal from '../components/common/ImageViewerModal';
 import VideoViewerModal from '../components/common/VideoViewerModal';
 import { PdfViewerView } from '../screens/shared/PdfViewerScreen';
-import { radius, spacing, typography, useThemeColors } from '../styles/theme';
+import { radius, spacing, typography, useThemeColors, shadow } from '../styles/theme';
 import { useThemeStore } from '../store/useThemeStore';
 import { TFunction, useT } from '../i18n';
 import { OpenableFile, downloadToCache, fileKindOf, fileNameOf } from '../services/fileOpener';
@@ -178,7 +178,7 @@ export const isLikelyStoredFile = (url: string, fileName?: string | null) => {
 const createStyles = (colors: ReturnType<typeof useThemeColors>) =>
   StyleSheet.create({
     backdrop: { flex: 1, backgroundColor: 'rgba(0,0,0,0.5)', alignItems: 'center', justifyContent: 'center', padding: spacing.xl },
-    card: { width: '100%', maxWidth: 380, backgroundColor: colors.surface, borderRadius: radius.lg, padding: spacing.lg, gap: spacing.md },
+    card: { width: '100%', maxWidth: 380, backgroundColor: colors.surface, borderRadius: radius.lg, padding: spacing.lg, gap: spacing.md, ...shadow.card },
     cardHeader: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
     cardIcon: {
       width: 40,

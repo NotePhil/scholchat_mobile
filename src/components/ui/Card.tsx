@@ -18,6 +18,10 @@ const createStyles = (colors: ReturnType<typeof useThemeColors>) => StyleSheet.c
   card: {
     backgroundColor: colors.surface,
     borderRadius: radius.md,
+    // Hairline edge: keeps the card readable against the near-white page in light mode, and is
+    // what separates it from the background in dark mode, where the shadow barely shows.
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: colors.border,
     ...shadow.card,
   },
   padded: {

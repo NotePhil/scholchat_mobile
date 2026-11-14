@@ -124,10 +124,10 @@ export const HelpSheet = ({ visible, onClose, target }: HelpSheetProps) => {
 
             {lines(k(page, "tips")).length > 0 ? (
               <View style={styles.tipsBox}>
-                <Text style={[styles.label, { color: colors.warningDark }]}>{t("helpUi.tips")}</Text>
+                <Text style={[styles.label, { color: colors.warningText }]}>{t("helpUi.tips")}</Text>
                 {lines(k(page, "tips")).map((tip, i) => (
                   <View key={i} style={styles.tipRow}>
-                    <FontAwesome5 name="star" size={10} color={colors.warningDark} solid style={{ marginTop: 4 }} />
+                    <FontAwesome5 name="star" size={10} color={colors.warningText} solid style={{ marginTop: 4 }} />
                     <Text style={[styles.body, { flex: 1 }]}>{tip}</Text>
                   </View>
                 ))}

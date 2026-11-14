@@ -20,7 +20,7 @@ import * as ImagePicker from "expo-image-picker";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useUser } from "../../../context/UserContext";
 import { useAuthStore } from "../../../store/useAuthStore";
-import { useThemeColors } from "../../../styles/theme";
+import { useThemeColors, gradients } from "../../../styles/theme";
 import { useThemeStore } from "../../../store/useThemeStore";
 import { activityFeedService, mediaService } from "../../../services/api";
 import { classService } from "../../../services/classService";
@@ -28,7 +28,7 @@ import ActivityMediaImage from "../../../components/common/ActivityMediaImage";
 import { ActivityEvent, ActivityMedia as RawActivityMedia, ClassEntity } from "../../../types";
 import { formatDateTime, parseServerDate, serverDateMs, toServerDateTime } from "../../../utils/dates";
 import { captureFromCamera, CaptureKind } from "../../../utils/cameraCapture";
-import { useT } from "../../../i18n";
+import { useT, translate } from "../../../i18n";
 import KeyboardInsetView from "../../../components/common/KeyboardInsetView";
 
 /** A picked file that hasn't been uploaded yet. */
@@ -88,7 +88,7 @@ const DateTimeInput = ({
           {value ? fmtDateTime(value) : "jj/mm/aaaa --:--"}
         </Text>
         {clearable && value ? (
-          <TouchableOpacity onPress={() => onChange("")} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}>
+          <TouchableOpacity accessibilityRole="button" accessibilityLabel={translate('a11y.clear')} onPress={() => onChange("")} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}>
             <FontAwesome5 name="times-circle" size={12} color={colors.textLight} solid />
           </TouchableOpacity>
         ) : null}
@@ -377,7 +377,7 @@ const CreateActivityModal = ({ onClose, onSaved, activityToEdit }: CreateActivit
               <Text style={styles.headerTitle}>{isEditMode ? "Modifier l'événement" : "Nouvel Événement"}</Text>
               {!isEditMode ? <Text style={styles.headerSub}>PARTAGEZ AVEC VOTRE COMMUNAUTÉ</Text> : null}
             </View>
-            <TouchableOpacity style={styles.closeBtn} onPress={onClose} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}>
+            <TouchableOpacity accessibilityRole="button" accessibilityLabel={translate('a11y.close')} style={styles.closeBtn} onPress={onClose} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}>
               <FontAwesome5 name="times" size={16} color={colors.textMuted} />
             </TouchableOpacity>
           </View>
@@ -514,7 +514,7 @@ const CreateActivityModal = ({ onClose, onSaved, activityToEdit }: CreateActivit
                       ) : (
                         <ActivityMediaImage mediaId={m.id} presignedUrl={m.presignedUrl ?? null} style={styles.thumb} />
                       )}
-                      <TouchableOpacity
+                      <TouchableOpacity accessibilityRole="button" accessibilityLabel={translate('common.delete')}
                         style={styles.removeBtn}
                         hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
                         onPress={() => setExistingMedias((prev) => prev.filter((x) => x.id !== m.id))}
@@ -561,7 +561,7 @@ const CreateActivityModal = ({ onClose, onSaved, activityToEdit }: CreateActivit
                     ) : (
                       <Image source={{ uri: m.uri }} style={styles.thumb} />
                     )}
-                    <TouchableOpacity
+                    <TouchableOpacity accessibilityRole="button" accessibilityLabel={translate('common.delete')}
                       style={styles.removeBtn}
                       hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
                       onPress={() => setPicked((prev) => prev.filter((x) => x.key !== m.key))}
@@ -588,7 +588,7 @@ const CreateActivityModal = ({ onClose, onSaved, activityToEdit }: CreateActivit
               </TouchableOpacity>
               <TouchableOpacity style={{ flex: 2, opacity: canSubmit ? 1 : 0.5 }} disabled={!canSubmit} onPress={handleSubmit}>
                 <LinearGradient
-                  colors={canSubmit ? ["#2563EB", "#4F46E5"] : ["#9CA3AF", "#6B7280"]}
+                  colors={canSubmit ? gradients.primary : gradients.disabled}
                   start={{ x: 0, y: 1 }}
                   end={{ x: 1, y: 0 }}
                   style={styles.submitBtn}

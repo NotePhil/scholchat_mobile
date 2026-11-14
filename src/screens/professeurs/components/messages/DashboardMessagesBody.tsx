@@ -4,6 +4,7 @@ import { useHardwareBack } from "../../../../hooks/useHardwareBack";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useUser } from "../../../../context/UserContext";
 import { useUiStore } from "../../../../store/useUiStore";
+import { useChildClassScope } from "../../../../hooks/useChildClassScope";
 import { subscribeMessagesStream, useMessagesStore } from "../../../../store/useMessagesStore";
 import { translate } from "../../../../i18n";
 import { ChatMessage, ChatTrash, Conversation, conversationService } from "../../../../services/conversationService";
@@ -39,6 +40,9 @@ const DashboardMessagesBody = ({ onBack }: DashboardMessagesBodyProps) => {
   const insets = useSafeAreaInsets();
 
   const [conversations, setConversations] = useState<Conversation[]>([]);
+  // Parent: the list follows the child selected in the header (class conversations of that child only).
+  const { inScope } = useChildClassScope();
+  const visibleConversations = useMemo(() => conversations.filter(inScope), [conversations, inScope]);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState("");
@@ -412,7 +416,7 @@ const DashboardMessagesBody = ({ onBack }: DashboardMessagesBodyProps) => {
   return (
     <>
       <ConversationList
-        conversations={conversations}
+        conversations={visibleConversations}
         userId={userId}
         loading={loading}
         error={error}

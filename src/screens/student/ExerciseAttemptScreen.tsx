@@ -15,7 +15,7 @@ import { useNavigation, useRoute } from "@react-navigation/native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { FontAwesome5 } from "@expo/vector-icons";
 import { EmptyState } from "../../components/ui";
-import { radius, spacing, typography, useThemeColors } from "../../styles/theme";
+import { radius, spacing, typography, useThemeColors, shadow } from "../../styles/theme";
 import { exerciseProgrammerService, participationService, questionService, reponseService } from "../../services/api";
 import { Question } from "../../types";
 import { useUser } from "../../context/UserContext";
@@ -188,7 +188,7 @@ const ExerciseAttemptScreen = () => {
   return (
     <View style={[styles.container, { paddingTop: insets.top }]}>
       <View style={styles.header}>
-        <TouchableOpacity onPress={() => navigation.goBack()} style={styles.iconButton} accessibilityLabel={t("common.back")}>
+        <TouchableOpacity hitSlop={10} onPress={() => navigation.goBack()} style={styles.iconButton} accessibilityLabel={t("common.back")}>
           <FontAwesome5 name="arrow-left" size={18} color={colors.text} />
         </TouchableOpacity>
         <View style={styles.headerText}>
@@ -236,7 +236,7 @@ const ExerciseAttemptScreen = () => {
 
             {params.learnerId && params.learnerName ? (
               <View style={styles.onBehalfBox}>
-                <FontAwesome5 name="user-friends" size={12} color={colors.warningDark} />
+                <FontAwesome5 name="user-friends" size={12} color={colors.warningText} />
                 <Text style={styles.onBehalfText}>{t("devoirs.attempt.onBehalf", { name: params.learnerName })}</Text>
               </View>
             ) : null}
@@ -297,7 +297,7 @@ const ExerciseAttemptScreen = () => {
           </ScrollView>
 
           <View style={[styles.bottomBar, { paddingBottom: insets.bottom + spacing.sm }]}>
-            <TouchableOpacity
+            <TouchableOpacity hitSlop={10}
               style={[styles.navButton, index === 0 && styles.disabled]}
               onPress={() => goTo(index - 1)}
               disabled={index === 0}
@@ -315,7 +315,7 @@ const ExerciseAttemptScreen = () => {
                 {submitting ? t("devoirs.attempt.submitting") : t("devoirs.attempt.submit", { answered: answeredCount, total })}
               </Text>
             </TouchableOpacity>
-            <TouchableOpacity
+            <TouchableOpacity hitSlop={10}
               style={[styles.navButton, index === total - 1 && styles.disabled]}
               onPress={() => goTo(index + 1)}
               disabled={index === total - 1}
@@ -429,7 +429,7 @@ const createStyles = (colors: Colors) =>
     headerTitle: { ...typography.h4, color: colors.text },
     headerSubtitle: { ...typography.caption, color: colors.textMuted },
     counterPill: { paddingHorizontal: spacing.sm, paddingVertical: 4, borderRadius: radius.sm, backgroundColor: colors.primaryLight },
-    counterText: { ...typography.captionBold, color: colors.primaryDark },
+    counterText: { ...typography.captionBold, color: colors.primaryText },
     scrollContent: { padding: spacing.lg, paddingBottom: spacing.xl },
     progressHead: { flexDirection: "row", justifyContent: "space-between", marginBottom: spacing.xs },
     progressPct: { ...typography.captionBold, color: colors.primary },
@@ -448,7 +448,7 @@ const createStyles = (colors: Colors) =>
       marginBottom: spacing.md,
       alignSelf: "stretch",
     },
-    errorText: { ...typography.caption, color: colors.dangerDark, flex: 1 },
+    errorText: { ...typography.caption, color: colors.dangerText, flex: 1 },
     onBehalfBox: {
       flexDirection: "row",
       alignItems: "center",
@@ -460,9 +460,9 @@ const createStyles = (colors: Colors) =>
       backgroundColor: colors.warningLight,
       marginBottom: spacing.md,
     },
-    onBehalfText: { ...typography.caption, color: colors.warningDark, flex: 1 },
+    onBehalfText: { ...typography.caption, color: colors.warningText, flex: 1 },
     questionOf: { ...typography.captionBold, color: colors.text, textAlign: "center", marginBottom: spacing.sm },
-    card: { backgroundColor: colors.surface, borderRadius: radius.md, borderWidth: 1, borderColor: colors.border, padding: spacing.md },
+    card: { backgroundColor: colors.surface, borderRadius: radius.md, borderWidth: 1, borderColor: colors.border, padding: spacing.md, ...shadow.card },
     cardAnswered: { borderColor: colors.primaryMid },
     qHeader: { flexDirection: "row", alignItems: "flex-start", gap: spacing.sm, marginBottom: spacing.md },
     qNumber: { width: 28, height: 28, borderRadius: 14, alignItems: "center", justifyContent: "center", backgroundColor: colors.grayLight },
@@ -472,7 +472,7 @@ const createStyles = (colors: Colors) =>
     qText: { ...typography.bodyBold, color: colors.text },
     qMeta: { flexDirection: "row", alignItems: "center", gap: spacing.sm, marginTop: 4 },
     typePill: { paddingHorizontal: 6, paddingVertical: 2, borderRadius: radius.xs, backgroundColor: colors.primaryLight },
-    typeText: { ...typography.tiny, color: colors.primaryDark },
+    typeText: { ...typography.tiny, color: colors.primaryText },
     options: { gap: spacing.sm },
     option: {
       flexDirection: "row",
@@ -527,7 +527,7 @@ const createStyles = (colors: Colors) =>
     dotCurrent: { borderColor: colors.primary, backgroundColor: colors.primaryLight },
     dotText: { ...typography.captionBold, color: colors.gray },
     dotTextAnswered: { color: "#FFFFFF" },
-    dotTextCurrent: { color: colors.primaryDark },
+    dotTextCurrent: { color: colors.primaryText },
     bottomBar: {
       flexDirection: "row",
       alignItems: "center",

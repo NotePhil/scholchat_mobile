@@ -1,7 +1,7 @@
 import React, { ReactNode, useMemo } from 'react';
 import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { FontAwesome5 } from '@expo/vector-icons';
-import { spacing, typography, useThemeColors } from '../../styles/theme';
+import { spacing, touchTarget, typography, useThemeColors } from '../../styles/theme';
 
 interface ListItemProps {
   title: string;
@@ -18,7 +18,7 @@ const ListItem = ({ title, subtitle, leading, trailing, onPress, showChevron = !
   const Wrapper = onPress ? TouchableOpacity : View;
 
   return (
-    <Wrapper style={styles.container} onPress={onPress} activeOpacity={0.7}>
+    <Wrapper style={styles.container} onPress={onPress} activeOpacity={0.7} accessibilityRole={onPress ? 'button' : undefined}>
       {leading ? <View style={styles.leading}>{leading}</View> : null}
       <View style={styles.body}>
         <Text style={styles.title} numberOfLines={1}>
@@ -32,7 +32,7 @@ const ListItem = ({ title, subtitle, leading, trailing, onPress, showChevron = !
       </View>
       {trailing}
       {showChevron ? (
-        <FontAwesome5 name="chevron-right" size={14} color={colors.textMuted} style={styles.chevron} />
+        <FontAwesome5 name="chevron-right" size={12} color={colors.textLight} style={styles.chevron} />
       ) : null}
     </Wrapper>
   );
@@ -42,6 +42,7 @@ const createStyles = (colors: ReturnType<typeof useThemeColors>) => StyleSheet.c
   container: {
     flexDirection: 'row',
     alignItems: 'center',
+    minHeight: touchTarget,
     paddingVertical: spacing.md,
     borderBottomWidth: 1,
     borderBottomColor: colors.border,

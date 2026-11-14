@@ -7,7 +7,7 @@ import { getLevelStyle } from "../shared/StudentClassDetailModal";
 import StudentClassDetailPage from "../student/StudentClassDetailPage";
 import ChildSelectorRow from "./ChildSelectorRow";
 import AddChildSheet from "./AddChildSheet";
-import { radius, spacing, typography, useThemeColors } from "../../styles/theme";
+import { radius, spacing, typography, useThemeColors, shadow } from "../../styles/theme";
 import { accederService, classAdminService, coursProgrammerService, learningService, parentService } from "../../services/api";
 import type { ClasseResume } from "../../services/api";
 import { ClassEntity } from "../../types";
@@ -257,7 +257,7 @@ const ParentClassesBody = () => {
           {childName ? t("parentClasses.childTitle", { name: childName }) : t("parentClasses.title")}
         </Text>
         <View style={styles.headerActions}>
-          <TouchableOpacity
+          <TouchableOpacity hitSlop={10}
             style={styles.headerIconButton}
             onPress={() => setShowAddChild(true)}
             activeOpacity={0.7}
@@ -442,7 +442,7 @@ const createStyles = (colors: ReturnType<typeof useThemeColors>) => StyleSheet.c
     marginTop: 20,
     marginBottom: spacing.md,
   },
-  title: { ...typography.h1, color: colors.text, flex: 1, marginRight: spacing.sm },
+  title: { ...typography.pageTitle, color: colors.text, flex: 1, marginRight: spacing.sm },
   joinBtn: {
     flexDirection: "row",
     alignItems: "center",
@@ -484,6 +484,7 @@ const createStyles = (colors: ReturnType<typeof useThemeColors>) => StyleSheet.c
     borderWidth: 1,
     borderColor: colors.border,
     gap: spacing.xs,
+    ...shadow.card,
   },
   cardTop: {
     flexDirection: "row",
@@ -494,7 +495,7 @@ const createStyles = (colors: ReturnType<typeof useThemeColors>) => StyleSheet.c
     width: 40,
     height: 40,
     borderRadius: 10,
-    backgroundColor: "#EFF6FF",
+    backgroundColor: colors.infoLight,
     alignItems: "center",
     justifyContent: "center",
   },

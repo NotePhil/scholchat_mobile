@@ -29,7 +29,7 @@ import { IllustrationName, rasterIllustrations } from '../../../assets/illustrat
 import { VectorIllustration } from '../../../components/illustrations';
 import type { IllustrationName as VectorName } from '../../../components/illustrations/registry';
 import LanguageSwitch from '../../../components/common/LanguageSwitch';
-import { useT } from '../../../i18n';
+import { useT, translate } from '../../../i18n';
 
 /** Shared building blocks of the pre-login screens (design boards "Flux d'authentification"). */
 
@@ -620,7 +620,7 @@ export const Chip = ({ label, onRemove }: { label: string; onRemove?: () => void
     <View style={[s.chip, { backgroundColor: c.primarySoft }]}>
       <Text style={[s.chipText, { color: c.mode === 'dark' ? '#DDD6FE' : c.primary }]}>{label}</Text>
       {onRemove ? (
-        <TouchableOpacity onPress={onRemove} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}>
+        <TouchableOpacity accessibilityRole="button" accessibilityLabel={translate('a11y.remove')} onPress={onRemove} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}>
           <FontAwesome5 name="times" size={10} color={c.primary} />
         </TouchableOpacity>
       ) : null}

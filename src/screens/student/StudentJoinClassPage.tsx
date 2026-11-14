@@ -2,10 +2,10 @@ import React, { useMemo, useState } from "react";
 import { ActivityIndicator, ScrollView, StyleSheet, Text, TextInput, TouchableOpacity, View } from "react-native";
 import { FontAwesome5 } from "@expo/vector-icons";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { radius, spacing, typography, useThemeColors } from "../../styles/theme";
+import { radius, spacing, typography, useThemeColors, shadow } from "../../styles/theme";
 import { accederService } from "../../services/api";
 import { ClassEntity } from "../../types";
-import { useT } from "../../i18n";
+import { useT, translate } from "../../i18n";
 import { formatDate } from "../../utils/dates";
 import { useClassPreview } from "../../hooks/useClassPreview";
 import ClassPreviewCard from "../../components/common/ClassPreviewCard";
@@ -95,7 +95,7 @@ const StudentJoinClassPage = ({ allClasses, userId, onBack, onRequested }: Stude
 
   const header = (title: string, subtitle: string, back: () => void) => (
     <View style={styles.header}>
-      <TouchableOpacity style={styles.backBtn} onPress={back} activeOpacity={0.7} accessibilityLabel={t("common.back")}>
+      <TouchableOpacity hitSlop={10} style={styles.backBtn} onPress={back} activeOpacity={0.7} accessibilityLabel={t("common.back")}>
         <FontAwesome5 name="arrow-left" size={14} color={colors.text} />
       </TouchableOpacity>
       <View style={styles.headerIcon}>
@@ -203,7 +203,7 @@ const StudentJoinClassPage = ({ allClasses, userId, onBack, onRequested }: Stude
             {requestError || t("studentClasses.codeAutoFilled")}
           </Text>
           <View style={styles.infoAlert}>
-            <FontAwesome5 name="info-circle" size={13} color={colors.infoDark} />
+            <FontAwesome5 name="info-circle" size={13} color={colors.infoText} />
             <Text style={styles.infoAlertText}>{t("studentClasses.codeAutoFilledInfo")}</Text>
           </View>
         </View>
@@ -263,7 +263,7 @@ const StudentJoinClassPage = ({ allClasses, userId, onBack, onRequested }: Stude
             placeholderTextColor={colors.textLight}
           />
           {code ? (
-            <TouchableOpacity onPress={clearSearch} hitSlop={8}>
+            <TouchableOpacity accessibilityRole="button" accessibilityLabel={translate('a11y.clear')} onPress={clearSearch} hitSlop={8}>
               <FontAwesome5 name="times" size={13} color={colors.textLight} />
             </TouchableOpacity>
           ) : null}
@@ -332,6 +332,7 @@ const createStyles = (colors: ReturnType<typeof useThemeColors>) =>
       borderColor: colors.border,
       padding: spacing.lg,
       gap: spacing.sm,
+      ...shadow.card,
     },
     sectionHead: {
       flexDirection: "row",
@@ -384,7 +385,7 @@ const createStyles = (colors: ReturnType<typeof useThemeColors>) =>
       padding: spacing.md,
       marginTop: spacing.xs,
     },
-    infoAlertText: { ...typography.caption, color: colors.infoDark, flex: 1 },
+    infoAlertText: { ...typography.caption, color: colors.infoText, flex: 1 },
     footerRow: { flexDirection: "row", gap: spacing.sm, justifyContent: "flex-end" },
     outlineBtn: {
       paddingHorizontal: spacing.lg,

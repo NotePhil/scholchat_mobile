@@ -201,13 +201,13 @@ const ImageViewerModal = ({ file, onClose, onShare }: ImageViewerModalProps) => 
         )}
 
         <View style={[styles.topBar, { paddingTop: insets.top + spacing.sm }]} pointerEvents="box-none">
-          <TouchableOpacity style={styles.iconButton} onPress={onClose} accessibilityLabel={t('fileViewer.close')}>
+          <TouchableOpacity hitSlop={10} style={styles.iconButton} onPress={onClose} accessibilityLabel={t('fileViewer.close')}>
             <FontAwesome5 name="times" size={20} color="#FFFFFF" />
           </TouchableOpacity>
           <Text style={styles.title} numberOfLines={1}>
             {file ? fileNameOf(file) : ''}
           </Text>
-          <TouchableOpacity
+          <TouchableOpacity hitSlop={10}
             style={[styles.iconButton, !cached && styles.disabled]}
             onPress={() => cached && onShare(cached)}
             disabled={!cached}

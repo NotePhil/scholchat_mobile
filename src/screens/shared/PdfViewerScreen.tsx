@@ -234,7 +234,7 @@ export const PdfViewerView = ({ file, onClose }: { file: OpenableFile; onClose: 
   return (
     <View style={[styles.container, { paddingTop: insets.top }]}>
       <View style={styles.header}>
-        <TouchableOpacity onPress={onClose} style={styles.iconButton} accessibilityLabel={t('fileViewer.close')}>
+        <TouchableOpacity hitSlop={10} onPress={onClose} style={styles.iconButton} accessibilityLabel={t('fileViewer.close')}>
           <FontAwesome5 name="times" size={20} color={colors.text} />
         </TouchableOpacity>
         <View style={styles.titleWrap}>

@@ -19,6 +19,7 @@ import AttachmentModal, { AttachmentType } from "./AttachmentModal";
 import PromptSheet from "../../../../components/common/PromptSheet";
 import KeyboardInsetView from "../../../../components/common/KeyboardInsetView";
 import { messageService } from "../../../../services/messageService";
+import { useChildClassScope } from "../../../../hooks/useChildClassScope";
 import { accederService } from "../../../../services/api/accederService";
 import { classService } from "../../../../services/classService";
 import { useUser } from "../../../../context/UserContext";
@@ -79,7 +80,10 @@ const ComposeMessageModal = ({ onClose, onSend }: ComposeMessageModalProps) => {
   const [contactsLoading, setContactsLoading] = useState(true);
   const [contactsError, setContactsError] = useState("");
 
-  const [availableClasses, setAvailableClasses] = useState<MessageContactClass[]>([]);
+  const [allClasses, setAllClasses] = useState<MessageContactClass[]>([]);
+  // Parent: only the classes of the child selected in the header.
+  const { scopeClasses } = useChildClassScope();
+  const availableClasses = useMemo(() => scopeClasses(allClasses), [scopeClasses, allClasses]);
   const [classesLoading, setClassesLoading] = useState(true);
   const [classesError, setClassesError] = useState("");
   const [selectedClassIds, setSelectedClassIds] = useState<string[]>([]);
@@ -129,7 +133,7 @@ const ComposeMessageModal = ({ onClose, onSend }: ComposeMessageModalProps) => {
       .finally(() => !cancelled && setContactsLoading(false));
     messageService
       .getContactClasses()
-      .then((list) => !cancelled && setAvailableClasses(dedupeById(list)))
+      .then((list) => !cancelled && setAllClasses(dedupeById(list)))
       .catch((err) => !cancelled && setClassesError(err instanceof Error ? err.message : "Impossible de charger les classes."))
       .finally(() => !cancelled && setClassesLoading(false));
     return () => {

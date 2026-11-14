@@ -13,11 +13,12 @@ import {
   RefreshControl,
 } from "react-native";
 import { FontAwesome5 } from "@expo/vector-icons";
+import { useHideOnScroll } from "../../../../hooks/useHideOnScroll";
 import { useUser } from "../../../../context/UserContext";
 import { accederService, coursProgrammerService, coursService } from "../../../../services/api";
 import { classService } from "../../../../services/classService";
 import { BottomSheet, LoadingSpinner } from "../../../../components/ui";
-import { useThemeColors } from "../../../../styles/theme";
+import { useThemeColors, gradients, shadow, chipTone } from "../../../../styles/theme";
 import { useThemeStore } from "../../../../store/useThemeStore";
 import { ClassEntity } from "../../../../types";
 import { CoursProgrammerScreen } from "./CoursProgrammerScreen";
@@ -25,7 +26,7 @@ import CourseDetailView from "./CourseDetailView";
 import { useNavigation } from "@react-navigation/native";
 import { useUiStore } from "../../../../store/useUiStore";
 import { useMountedRef } from "../../../../hooks/useMountedRef";
-import { useT } from "../../../../i18n";
+import { useT, translate } from "../../../../i18n";
 import { formatDateTime as formatServerDateTime } from "../../../../utils/dates";
 import { useHardwareBack } from "../../../../hooks/useHardwareBack";
 
@@ -355,6 +356,8 @@ const DashboardCoursBody = ({ onNavigateToCreate, onEditCours }: DashboardCoursB
 
   // Animation values
   const fabAnimation = useRef(new Animated.Value(0)).current;
+  // The floating menu slides away while the list scrolls down, so it never covers a card's actions.
+  const fabHide = useHideOnScroll();
 
   const handleViewDetails = (coursItem: Cours) => {
     setSelectedCours(coursItem);
@@ -479,13 +482,13 @@ const DashboardCoursBody = ({ onNavigateToCreate, onEditCours }: DashboardCoursB
 
   const ActionButtons = ({ item }: { item: Cours }) => (
     <View style={coursStyles.actionsRow}>
-      <TouchableOpacity style={coursStyles.actionBtn} onPress={() => handleViewDetails(item)} accessibilityLabel="Voir les détails">
+      <TouchableOpacity hitSlop={10} style={coursStyles.actionBtn} onPress={() => handleViewDetails(item)} accessibilityLabel="Voir les détails">
         <FontAwesome5 name="eye" size={15} color={coursStyles.actionIcon.color} />
       </TouchableOpacity>
-      <TouchableOpacity style={coursStyles.actionBtn} onPress={() => onEditCours(item)} accessibilityLabel="Modifier">
+      <TouchableOpacity hitSlop={10} style={coursStyles.actionBtn} onPress={() => onEditCours(item)} accessibilityLabel="Modifier">
         <FontAwesome5 name="pen" size={14} color={coursStyles.actionIcon.color} />
       </TouchableOpacity>
-      <TouchableOpacity
+      <TouchableOpacity hitSlop={10}
         style={coursStyles.actionBtn}
         onPress={() => {
           setSelectedCours(item);
@@ -495,10 +498,10 @@ const DashboardCoursBody = ({ onNavigateToCreate, onEditCours }: DashboardCoursB
       >
         <FontAwesome5 name="calendar-plus" size={15} color={coursStyles.actionIcon.color} />
       </TouchableOpacity>
-      <TouchableOpacity style={coursStyles.actionBtn} onPress={() => handleShareCours(item)} accessibilityLabel="Partager">
+      <TouchableOpacity hitSlop={10} style={coursStyles.actionBtn} onPress={() => handleShareCours(item)} accessibilityLabel="Partager">
         <FontAwesome5 name="share-alt" size={15} color={coursStyles.actionIcon.color} />
       </TouchableOpacity>
-      <TouchableOpacity style={coursStyles.actionBtn} onPress={() => handleDeleteCours(item)} accessibilityLabel="Supprimer">
+      <TouchableOpacity hitSlop={10} style={coursStyles.actionBtn} onPress={() => handleDeleteCours(item)} accessibilityLabel="Supprimer">
         <FontAwesome5 name="trash-alt" size={14} color={coursStyles.actionIcon.color} />
       </TouchableOpacity>
     </View>
@@ -509,6 +512,7 @@ const DashboardCoursBody = ({ onNavigateToCreate, onEditCours }: DashboardCoursB
   return (
     <View style={coursStyles.container}>
       <ScrollView
+        {...fabHide.scrollProps}
         style={coursStyles.scrollView}
         contentContainerStyle={coursStyles.scrollContent}
         showsVerticalScrollIndicator={false}
@@ -517,7 +521,7 @@ const DashboardCoursBody = ({ onNavigateToCreate, onEditCours }: DashboardCoursB
       >
         {/* ── Header ──────────────────────────────────────────────────── */}
         <View style={coursStyles.pageHeader}>
-          <LinearGradient colors={["#4F46E5", "#9333EA"]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={coursStyles.headerIcon}>
+          <LinearGradient colors={gradients.brand} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={coursStyles.headerIcon}>
             <FontAwesome5 name="book-open" size={15} color="#FFFFFF" />
           </LinearGradient>
           <View style={{ flex: 1, minWidth: 0 }}>
@@ -530,7 +534,7 @@ const DashboardCoursBody = ({ onNavigateToCreate, onEditCours }: DashboardCoursB
           <View style={coursStyles.errorBox}>
             <FontAwesome5 name="exclamation-circle" size={14} color="#EF4444" />
             <Text style={coursStyles.errorText}>{error}</Text>
-            <TouchableOpacity onPress={() => setError("")}>
+            <TouchableOpacity hitSlop={10} accessibilityRole="button" accessibilityLabel={translate('a11y.dismiss')} onPress={() => setError("")}>
               <FontAwesome5 name="times" size={12} color="#F87171" />
             </TouchableOpacity>
           </View>
@@ -542,7 +546,7 @@ const DashboardCoursBody = ({ onNavigateToCreate, onEditCours }: DashboardCoursB
             <Text style={coursStyles.classBannerText} numberOfLines={1}>
               Cours de la classe : <Text style={{ fontWeight: "800" }}>{filterClassName}</Text>
             </Text>
-            <TouchableOpacity onPress={() => handleClassFilterChange("")}>
+            <TouchableOpacity hitSlop={10} accessibilityRole="button" accessibilityLabel={translate('a11y.remove')} onPress={() => handleClassFilterChange("")}>
               <FontAwesome5 name="times" size={12} color="#60A5FA" />
             </TouchableOpacity>
           </View>
@@ -556,19 +560,19 @@ const DashboardCoursBody = ({ onNavigateToCreate, onEditCours }: DashboardCoursB
               <FontAwesome5 name="search" size={13} color={muted} />
               <TextInput
                 style={coursStyles.searchInput}
-                placeholder="Rechercher par titre, description, matière..."
+                placeholder="Rechercher un cours..."
                 value={searchTerm}
                 onChangeText={setSearchTerm}
                 placeholderTextColor="#94A3B8"
               />
               {searchTerm.length > 0 && (
-                <TouchableOpacity onPress={() => setSearchTerm("")}>
+                <TouchableOpacity hitSlop={10} accessibilityRole="button" accessibilityLabel={translate('a11y.clear')} onPress={() => setSearchTerm("")}>
                   <FontAwesome5 name="times-circle" size={14} color={muted} />
                 </TouchableOpacity>
               )}
             </View>
             <TouchableOpacity onPress={handleCreateCours} activeOpacity={0.85}>
-              <LinearGradient colors={["#4F46E5", "#9333EA"]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={coursStyles.newBtn}>
+              <LinearGradient colors={gradients.brand} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={coursStyles.newBtn}>
                 <FontAwesome5 name="plus" size={13} color="#FFFFFF" />
                 <Text style={coursStyles.newBtnText}>Nouveau</Text>
               </LinearGradient>
@@ -602,7 +606,7 @@ const DashboardCoursBody = ({ onNavigateToCreate, onEditCours }: DashboardCoursB
             )}
             <View style={coursStyles.toggleWrap}>
               {(["grid", "table"] as const).map((m) => (
-                <TouchableOpacity
+                <TouchableOpacity hitSlop={10}
                   key={m}
                   style={[coursStyles.toggleBtn, layout === m && coursStyles.toggleBtnActive]}
                   onPress={() => setLayout(m)}
@@ -615,10 +619,11 @@ const DashboardCoursBody = ({ onNavigateToCreate, onEditCours }: DashboardCoursB
 
           {/* Row 3 (wraps on web at phone width): schedule + refresh */}
           <View style={coursStyles.toolbarRow}>
-            <TouchableOpacity style={coursStyles.scheduleBtn} onPress={handleProgramCours} accessibilityLabel="Programmer">
+            <TouchableOpacity style={coursStyles.scheduleBtn} onPress={handleProgramCours} accessibilityRole="button" activeOpacity={0.85}>
               <FontAwesome5 name="calendar-alt" size={14} color="#4F46E5" />
+              <Text style={coursStyles.scheduleBtnText} numberOfLines={1}>Programmer un cours</Text>
             </TouchableOpacity>
-            <TouchableOpacity style={coursStyles.refreshBtn} onPress={() => loadCours()} disabled={loading} accessibilityLabel="Actualiser">
+            <TouchableOpacity hitSlop={10} style={coursStyles.refreshBtn} onPress={() => loadCours()} disabled={loading} accessibilityLabel="Actualiser">
               <FontAwesome5 name="sync-alt" size={14} color="#64748B" />
             </TouchableOpacity>
           </View>
@@ -635,7 +640,7 @@ const DashboardCoursBody = ({ onNavigateToCreate, onEditCours }: DashboardCoursB
                 <View key={item.id} style={coursStyles.card}>
                   <View style={coursStyles.cardHeader}>
                     <View>
-                      <LinearGradient colors={["#6366F1", "#A855F7"]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={coursStyles.avatar}>
+                      <LinearGradient colors={gradients.brand} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={coursStyles.avatar}>
                         <Text style={coursStyles.avatarText}>{getInitials(item.titre)}</Text>
                       </LinearGradient>
                       <View style={coursStyles.statusIcon}>
@@ -648,8 +653,8 @@ const DashboardCoursBody = ({ onNavigateToCreate, onEditCours }: DashboardCoursB
                     </View>
                   </View>
 
-                  <View style={[coursStyles.badge, { backgroundColor: st.bg, borderColor: st.border }]}>
-                    <Text style={[coursStyles.badgeText, { color: st.color }]}>{st.text}</Text>
+                  <View style={[coursStyles.badge, chipTone(st.bg, st.border, st.color, isDark).box]}>
+                    <Text style={[coursStyles.badgeText, { color: chipTone(st.bg, st.border, st.color, isDark).text }]}>{st.text}</Text>
                   </View>
 
                   <Text style={coursStyles.cardDescription} numberOfLines={2}>
@@ -688,7 +693,7 @@ const DashboardCoursBody = ({ onNavigateToCreate, onEditCours }: DashboardCoursB
                 return (
                   <View key={item.id} style={[coursStyles.tableRow, i > 0 && coursStyles.tableRowBorder]}>
                     <View style={coursStyles.tableRowTop}>
-                      <LinearGradient colors={["#6366F1", "#A855F7"]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={coursStyles.avatarSm}>
+                      <LinearGradient colors={gradients.brand} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={coursStyles.avatarSm}>
                         <Text style={coursStyles.avatarTextSm}>{getInitials(item.titre)}</Text>
                       </LinearGradient>
                       <View style={{ flex: 1, minWidth: 0 }}>
@@ -696,9 +701,9 @@ const DashboardCoursBody = ({ onNavigateToCreate, onEditCours }: DashboardCoursB
                         <Text style={coursStyles.tableSub} numberOfLines={1}>{item.description || "Aucune description"}</Text>
                         <Text style={coursStyles.tableSubject} numberOfLines={1}>{subjectLabel(item)}</Text>
                       </View>
-                      <View style={[coursStyles.badgeInline, { backgroundColor: st.bg, borderColor: st.border }]}>
+                      <View style={[coursStyles.badgeInline, chipTone(st.bg, st.border, st.color, isDark).box]}>
                         <FontAwesome5 name={st.icon as any} size={10} color={st.iconColor} solid />
-                        <Text style={[coursStyles.badgeText, { color: st.color }]}>{st.text}</Text>
+                        <Text style={[coursStyles.badgeText, { color: chipTone(st.bg, st.border, st.color, isDark).text }]}>{st.text}</Text>
                       </View>
                     </View>
                     <ActionButtons item={item} />
@@ -727,7 +732,7 @@ const DashboardCoursBody = ({ onNavigateToCreate, onEditCours }: DashboardCoursB
             </Text>
             {!searchTerm && filterStatus === "all" && (
               <TouchableOpacity onPress={handleCreateCours} activeOpacity={0.85}>
-                <LinearGradient colors={["#4F46E5", "#9333EA"]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={coursStyles.emptyBtn}>
+                <LinearGradient colors={gradients.brand} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={coursStyles.emptyBtn}>
                   <FontAwesome5 name="plus" size={13} color="#FFFFFF" />
                   <Text style={coursStyles.newBtnText}>Créer mon premier cours</Text>
                 </LinearGradient>
@@ -745,7 +750,7 @@ const DashboardCoursBody = ({ onNavigateToCreate, onEditCours }: DashboardCoursB
       )}
 
       {/* Floating action menu */}
-      <View style={coursStyles.fabContainer} pointerEvents="box-none">
+      <Animated.View style={[coursStyles.fabContainer, fabHide.style]} pointerEvents="box-none">
         {/* Options are laid out in a normal column with a gap, so they can
             never overlap whatever their height. */}
         {isFabMenuMounted && (
@@ -778,11 +783,11 @@ const DashboardCoursBody = ({ onNavigateToCreate, onEditCours }: DashboardCoursB
         )}
 
         <Animated.View style={[coursStyles.floatingButton, { transform: [{ rotate: fabRotation }] }]}>
-          <TouchableOpacity style={coursStyles.fabTouchable} onPress={toggleFab} activeOpacity={0.85}>
+          <TouchableOpacity hitSlop={10} accessibilityRole="button" accessibilityLabel={translate('a11y.add')} style={coursStyles.fabTouchable} onPress={toggleFab} activeOpacity={0.85}>
             <FontAwesome5 name="plus" size={20} color="#FFFFFF" />
           </TouchableOpacity>
         </Animated.View>
-      </View>
+      </Animated.View>
     </View>
   );
 };
@@ -813,7 +818,7 @@ const createCoursStyles = (colors: ReturnType<typeof useThemeColors>, isDark: bo
       shadowOffset: { width: 0, height: 2 },
       elevation: 3,
     },
-    pageTitle: { fontSize: 18, fontWeight: "800", color: title, lineHeight: 22 },
+    pageTitle: { fontSize: 22, fontWeight: "800", color: title, lineHeight: 28 },
     pageSubtitle: { fontSize: 12, color: sub },
 
     errorBox: {
@@ -850,11 +855,7 @@ const createCoursStyles = (colors: ReturnType<typeof useThemeColors>, isDark: bo
       padding: 12,
       gap: 12,
       marginBottom: 16,
-      shadowColor: "#000",
-      shadowOpacity: 0.05,
-      shadowRadius: 3,
-      shadowOffset: { width: 0, height: 1 },
-      elevation: 1,
+      ...shadow.card,
     },
     toolbarRow: { flexDirection: "row", alignItems: "center", gap: 8 },
     searchBox: {
@@ -917,28 +918,33 @@ const createCoursStyles = (colors: ReturnType<typeof useThemeColors>, isDark: bo
     toggleBtn: { width: 32, height: 32, alignItems: "center", justifyContent: "center", borderRadius: 6 },
     toggleBtnActive: {
       backgroundColor: isDark ? "#1E293B" : "#FFFFFF",
-      shadowColor: "#000",
-      shadowOpacity: 0.06,
-      shadowRadius: 2,
-      shadowOffset: { width: 0, height: 1 },
-      elevation: 1,
+      ...shadow.card,
     },
     scheduleBtn: {
-      width: 40,
-      height: 36,
+      flex: 1,
+      height: 40,
       borderRadius: 8,
       backgroundColor: card,
       borderWidth: 1,
       borderColor: inputBorder,
+      flexDirection: "row",
       alignItems: "center",
       justifyContent: "center",
-      shadowColor: "#000",
-      shadowOpacity: 0.05,
-      shadowRadius: 2,
-      shadowOffset: { width: 0, height: 1 },
-      elevation: 1,
+      gap: 8,
+      paddingHorizontal: 12,
+      ...shadow.sm,
     },
-    refreshBtn: { width: 36, height: 36, borderRadius: 8, alignItems: "center", justifyContent: "center" },
+    scheduleBtnText: { fontSize: 13, fontWeight: "700", color: "#4F46E5", flexShrink: 1 },
+    refreshBtn: {
+      width: 40,
+      height: 40,
+      borderRadius: 8,
+      alignItems: "center",
+      justifyContent: "center",
+      backgroundColor: card,
+      borderWidth: 1,
+      borderColor: inputBorder,
+    },
 
     // Grid card (web CourseCard)
     card: {

@@ -4,7 +4,7 @@ import { useNavigation, useRoute } from "@react-navigation/native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { FontAwesome5 } from "@expo/vector-icons";
 import { Badge, EmptyState } from "../../components/ui";
-import { radius, spacing, typography, useThemeColors } from "../../styles/theme";
+import { radius, spacing, typography, useThemeColors, shadow } from "../../styles/theme";
 import { exerciseProgrammerService, participationService, questionService, reponseService } from "../../services/api";
 import { Participation, Question, Reponse } from "../../types";
 import { useUser } from "../../context/UserContext";
@@ -17,6 +17,7 @@ import {
   fmtPoints,
   isGradedEtat,
   questionEarned,
+  answerDisplayText,
   questionMedias,
 } from "../../utils/devoirs";
 import QuestionMediaList from "../shared/QuestionMediaList";
@@ -94,16 +95,12 @@ const ExerciseResultScreen = () => {
   const earnedTotal = earned.reduce<number>((sum, e) => sum + (e ?? 0), 0);
   const correctCount = questions.filter((q) => answers[q.id]?.estCorrecte === true).length;
 
-  const choiceText = (q: Question, raw?: string) => {
-    if (!raw) return raw;
-    const c = (q.choixReponses ?? []).find((x) => x.id === raw);
-    return c?.texte ?? raw;
-  };
+  const choiceText = (q: Question, raw?: string) => (raw ? answerDisplayText(q, raw) : raw);
 
   return (
     <View style={[styles.container, { paddingTop: insets.top }]}>
       <View style={styles.header}>
-        <TouchableOpacity onPress={() => navigation.goBack()} style={styles.iconButton} accessibilityLabel={t("common.back")}>
+        <TouchableOpacity hitSlop={10} onPress={() => navigation.goBack()} style={styles.iconButton} accessibilityLabel={t("common.back")}>
           <FontAwesome5 name="arrow-left" size={18} color={colors.text} />
         </TouchableOpacity>
         <View style={styles.headerText}>
@@ -155,7 +152,7 @@ const ExerciseResultScreen = () => {
             </View>
           ) : !graded && etat ? (
             <View style={styles.pendingBox}>
-              <FontAwesome5 name="clock" size={13} color={colors.warningDark} />
+              <FontAwesome5 name="clock" size={13} color={colors.warningText} />
               <Text style={styles.pendingText}>{t("devoirs.pendingCorrection")}</Text>
             </View>
           ) : null}
@@ -197,7 +194,7 @@ const ExerciseResultScreen = () => {
                       <Text
                         style={[
                           styles.scorePillText,
-                          { color: hasVerdict ? (r?.estCorrecte ? colors.successDark : colors.dangerDark) : colors.purple },
+                          { color: hasVerdict ? (r?.estCorrecte ? colors.successText : colors.dangerText) : colors.purple },
                         ]}
                       >
                         {t("devoirs.result.questionScore", { earned: fmtPoints(qEarned), max: fmtPoints(qMax) })}
@@ -223,7 +220,7 @@ const ExerciseResultScreen = () => {
                           size={14}
                           color={r?.estCorrecte ? colors.success : colors.danger}
                         />
-                        <Text style={[styles.verdictText, { color: r?.estCorrecte ? colors.successDark : colors.dangerDark }]}>
+                        <Text style={[styles.verdictText, { color: r?.estCorrecte ? colors.successText : colors.dangerText }]}>
                           {r?.estCorrecte ? t("devoirs.result.correct") : t("devoirs.result.incorrect")}
                         </Text>
                       </View>
@@ -274,7 +271,7 @@ const createStyles = (colors: ReturnType<typeof useThemeColors>) =>
       backgroundColor: colors.dangerLight,
       marginBottom: spacing.md,
     },
-    errorText: { ...typography.caption, color: colors.dangerDark, flex: 1 },
+    errorText: { ...typography.caption, color: colors.dangerText, flex: 1 },
     gradeBox: { padding: spacing.md, borderRadius: radius.md, borderWidth: 1, borderColor: colors.purple, backgroundColor: colors.surface, gap: spacing.xs },
     gradeRow: { flexDirection: "row", alignItems: "center", gap: spacing.sm },
     gradeText: { ...typography.h4, color: colors.purple },
@@ -289,16 +286,16 @@ const createStyles = (colors: ReturnType<typeof useThemeColors>) =>
       borderColor: colors.warning,
       backgroundColor: colors.surface,
     },
-    pendingText: { ...typography.caption, color: colors.warningDark, flex: 1 },
+    pendingText: { ...typography.caption, color: colors.warningText, flex: 1 },
     submittedAt: { marginTop: spacing.sm, marginBottom: spacing.md },
-    card: { backgroundColor: colors.surface, borderRadius: radius.md, borderWidth: 1, borderColor: colors.border, padding: spacing.md, marginBottom: spacing.md },
+    card: { backgroundColor: colors.surface, borderRadius: radius.md, borderWidth: 1, borderColor: colors.border, padding: spacing.md, marginBottom: spacing.md, ...shadow.card },
     qHeader: { flexDirection: "row", alignItems: "flex-start", gap: spacing.sm, marginBottom: spacing.md },
     qNumber: { width: 28, height: 28, borderRadius: 14, alignItems: "center", justifyContent: "center", backgroundColor: colors.primary },
     qNumberText: { ...typography.captionBold, color: "#FFFFFF" },
     qText: { ...typography.bodyBold, color: colors.text },
     qMeta: { flexDirection: "row", alignItems: "center", gap: spacing.sm, marginTop: 4 },
     typePill: { paddingHorizontal: 6, paddingVertical: 2, borderRadius: radius.xs, backgroundColor: colors.primaryLight },
-    typeText: { ...typography.tiny, color: colors.primaryDark },
+    typeText: { ...typography.tiny, color: colors.primaryText },
     label: { ...typography.captionBold, color: colors.textMuted, marginBottom: spacing.xs },
     answerBox: { padding: spacing.md, borderRadius: radius.sm, backgroundColor: colors.surfaceElevated },
     answerText: { ...typography.body, color: colors.text },

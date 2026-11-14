@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
-import { View, StyleSheet, Text } from "react-native";
+import { View, StyleSheet, StatusBar, Text } from "react-native";
 import { FontAwesome5 } from "@expo/vector-icons";
 import AppHeader from "./AppHeader";
 import AccountSettingsBody from "./AccountSettingsBody";
@@ -7,7 +7,7 @@ import MobileFooterNav from "./MobileFooterNav";
 import QuickActionsSheet, { QuickAction } from "./QuickActionsSheet";
 import { useUiStore } from "../../store/useUiStore";
 import { useAuthStore } from "../../store/useAuthStore";
-import { colors, useThemeColors } from "../../styles/theme";
+import { colors, useStatusBarStyle, useThemeColors } from "../../styles/theme";
 import { AppRole } from "../../types";
 import { TFunction, TranslationKey, useT } from "../../i18n";
 import ProfessorVerificationStatusScreen from "../professeurs/ProfessorVerificationStatusScreen";
@@ -104,7 +104,7 @@ const PROFESSOR_QUICK_ACTIONS: QuickActionDef[] = [
   { icon: "graduation-cap", label: "menu.subjects", color: "#A855F7", tab: "matieres" },
   { icon: "clipboard-list", label: "menu.exercises", color: "#F59E0B", tab: "exercises" },
   { icon: "users", label: "menu.users", color: "#8B5CF6", tab: "users" },
-  { icon: "door-open", label: "menu.classes", color: "#06B6D4", tab: "class" },
+  { icon: "chalkboard", label: "menu.classes", color: "#06B6D4", tab: "class" },
   { icon: "envelope", label: "menu.messaging", color: "#0EA5E9", tab: "messages" },
   { icon: "cog", label: "menu.settings", color: "#64748B", tab: "settings" },
 ];
@@ -202,6 +202,7 @@ const ROLE_CONFIG: Partial<Record<AppRole, RoleConfigDef>> = {
  */
 const DashboardShell = ({ onLogout }: DashboardShellProps) => {
   const themeColors = useThemeColors();
+  const statusBarStyle = useStatusBarStyle();
   const styles = useMemo(() => createStyles(themeColors), [themeColors]);
   const role = useAuthStore((s) => s.role);
   const user = useAuthStore((s) => s.user);
@@ -572,6 +573,8 @@ const DashboardShell = ({ onLogout }: DashboardShellProps) => {
 
   return (
     <View style={styles.container}>
+      {/* Status-bar glyphs follow the app theme (the root one is fixed to dark glyphs, unreadable on the dark header). */}
+      <StatusBar barStyle={statusBarStyle} />
       <AppHeader
         roleLabel={config.roleLabel}
         accentColor={config.accentColor}

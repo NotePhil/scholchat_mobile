@@ -317,9 +317,9 @@ const createStyles = (colors: ReturnType<typeof useThemeColors>) => StyleSheet.c
   optionRow: { flexDirection: "row", alignItems: "center", gap: spacing.sm, paddingVertical: spacing.sm },
   optionText: { ...typography.caption, color: colors.text, fontWeight: "600" },
   offreBox: {
-    backgroundColor: "#FFFBEB",
+    backgroundColor: colors.warningLight,
     borderWidth: 1,
-    borderColor: "#FDE68A",
+    borderColor: `${colors.warning}55`,
     borderRadius: 12,
     padding: spacing.md,
     marginBottom: spacing.md,

@@ -1,4 +1,5 @@
 import { translate } from "../../../../i18n";
+import { currentDateLocale } from "../../../../utils/dates";
 import { ChatMessage, Conversation, ConversationParticipant } from "../../../../services/conversationService";
 import { MessageMedia } from "../../../../types";
 import { dateMs, mediaTypeFromMime, parseMessageDate } from "./messageHelpers";
@@ -50,6 +51,14 @@ export const conversationBadgeKey = (c: Conversation): Parameters<typeof transla
   if (c.categorie === "GENERAL") return "chat.generalBadge";
   if (c.categorie === "CLASSE" || (c.type === "GROUPE" && !!c.classeId)) return "chat.classBadge";
   return null;
+};
+
+/** Text of that badge: the name of the class concerned when known, else "Classe" / "Général". */
+export const conversationBadgeLabel = (c: Conversation): string | null => {
+  const key = conversationBadgeKey(c);
+  if (!key) return null;
+  const nom = c.classeNom?.trim();
+  return key === "chat.classBadge" && nom ? nom : translate(key);
 };
 
 export const participantName = (p?: { prenom?: string | null; nom?: string | null } | null) => {
@@ -152,12 +161,12 @@ export const chatDayLabel = (value?: string | null) => {
   if (date.toDateString() === today.toDateString()) return translate("chat.today");
   if (date.toDateString() === yesterday.toDateString()) return translate("chat.yesterday");
   const sameYear = date.getFullYear() === today.getFullYear();
-  return date.toLocaleDateString(undefined, { weekday: "long", day: "numeric", month: "long", ...(sameYear ? {} : { year: "numeric" }) });
+  return date.toLocaleDateString(currentDateLocale(), { weekday: "long", day: "numeric", month: "long", ...(sameYear ? {} : { year: "numeric" }) });
 };
 
 export const chatTime = (value?: string | null) => {
   const date = parseMessageDate(value);
-  return date ? date.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) : "";
+  return date ? date.toLocaleTimeString(currentDateLocale(), { hour: "2-digit", minute: "2-digit" }) : "";
 };
 
 /** List time: hour today, "Hier", weekday within a week, else short date. */
@@ -169,8 +178,8 @@ export const listTime = (value?: string | null) => {
   const yesterday = new Date();
   yesterday.setDate(now.getDate() - 1);
   if (date.toDateString() === yesterday.toDateString()) return translate("chat.yesterday");
-  if (now.getTime() - date.getTime() < 6 * 86_400_000) return date.toLocaleDateString(undefined, { weekday: "short" });
-  return date.toLocaleDateString(undefined, { day: "2-digit", month: "2-digit", year: "2-digit" });
+  if (now.getTime() - date.getTime() < 6 * 86_400_000) return date.toLocaleDateString(currentDateLocale(), { weekday: "short" });
+  return date.toLocaleDateString(currentDateLocale(), { day: "2-digit", month: "2-digit", year: "2-digit" });
 };
 
 /** My message is READ once every other participant's lastReadAt reached it. */

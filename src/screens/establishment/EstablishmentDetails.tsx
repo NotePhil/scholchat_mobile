@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import {
   Alert,
+  Clipboard,
   ScrollView,
   StyleSheet,
   Switch,
@@ -17,7 +18,7 @@ import CreateClassSheet from "../admin/components/CreateClassSheet";
 import ClassDetails from "../professeurs/components/classes/ClassDetails";
 import PromptSheet from "../../components/common/PromptSheet";
 import { UIClass, enrichClassForDetails } from "../professeurs/components/classes/DashboardClassesBody";
-import { colors, radius, spacing, typography, useThemeColors } from "../../styles/theme";
+import { colors, radius, shadow, spacing, typography, useThemeColors } from "../../styles/theme";
 import { classAdminService, establishmentService, professorService } from "../../services/api";
 import { classService } from "../../services/classService";
 import { ClassEntity, Etablissement, Gestionnaire, Professor } from "../../types";
@@ -82,6 +83,9 @@ const EstablishmentDetails = ({ establishmentId, onBack }: EstablishmentDetailsP
   const [optionEnvoiMail, setOptionEnvoiMail] = useState(false);
   const [optionTokenGeneral, setOptionTokenGeneral] = useState(false);
   const [savingSettings, setSavingSettings] = useState(false);
+  const [codeCopied, setCodeCopied] = useState(false);
+  /** Bumped after every (re)load so the offer panel re-reads the "Classes x / max" counter. */
+  const [offreRefreshKey, setOffreRefreshKey] = useState(0);
 
   const load = useCallback(async (silent?: boolean) => {
     if (!silent) setLoading(true);
@@ -94,6 +98,7 @@ const EstablishmentDetails = ({ establishmentId, onBack }: EstablishmentDetailsP
       setOptionEnvoiMail(!!est.optionEnvoiMailNewClasse);
       setOptionTokenGeneral(!!est.optionTokenGeneral);
       setClasses(allClasses.filter((c) => c.etablissement?.id === establishmentId));
+      if (silent) setOffreRefreshKey((k) => k + 1);
       establishmentService
         .getGestionnaire(establishmentId)
         .then(setGestionnaire)
@@ -106,6 +111,13 @@ const EstablishmentDetails = ({ establishmentId, onBack }: EstablishmentDetailsP
   useEffect(() => {
     load();
   }, [load]);
+
+  const handleCopyCode = () => {
+    if (!establishment?.codeUnique) return;
+    Clipboard.setString(establishment.codeUnique);
+    setCodeCopied(true);
+    setTimeout(() => setCodeCopied(false), 2000);
+  };
 
   const handleRefresh = async () => {
     setRefreshing(true);
@@ -198,6 +210,7 @@ const EstablishmentDetails = ({ establishmentId, onBack }: EstablishmentDetailsP
     askConfirm("delete", cls.nom, async () => {
       await classAdminService.remove(cls.id);
       setClasses((prev) => prev.filter((c) => c.id !== cls.id));
+      setOffreRefreshKey((k) => k + 1);
     });
   };
 
@@ -322,7 +335,7 @@ const EstablishmentDetails = ({ establishmentId, onBack }: EstablishmentDetailsP
     <View style={styles.container}>
       <View style={styles.header}>
         <View style={styles.headerTopRow}>
-          <TouchableOpacity onPress={onBack} style={styles.backButton}>
+          <TouchableOpacity onPress={onBack} style={styles.backButton} accessibilityRole="button" accessibilityLabel={t("common.back")} hitSlop={10}>
             <FontAwesome5 name="arrow-left" size={20} color={colors.text} />
           </TouchableOpacity>
           <View style={{ flex: 1 }}>
@@ -366,10 +379,14 @@ const EstablishmentDetails = ({ establishmentId, onBack }: EstablishmentDetailsP
           <Row icon="envelope" label="Email" value={establishment.email || "N/A"} />
           <Row icon="phone" label="Téléphone" value={establishment.telephone || "N/A"} />
           {establishment.codeUnique ? (
-            <View style={styles.codeBox}>
+            <TouchableOpacity style={styles.codeBox} onPress={handleCopyCode} activeOpacity={0.7}>
               <Text style={styles.codeLabel}>Code Unique</Text>
-              <Text style={styles.codeValue}>{establishment.codeUnique}</Text>
-            </View>
+              <View style={styles.codeValueRow}>
+                <Text style={styles.codeValue}>{establishment.codeUnique}</Text>
+                <FontAwesome5 name={codeCopied ? "check" : "copy"} size={14} color={colors.primary} />
+                <Text style={styles.codeCopyText}>{codeCopied ? "Copié" : "Copier"}</Text>
+              </View>
+            </TouchableOpacity>
           ) : null}
         </View>
 
@@ -385,7 +402,7 @@ const EstablishmentDetails = ({ establishmentId, onBack }: EstablishmentDetailsP
 
         {/* Offre / Forfait Info */}
         <View style={{ marginBottom: spacing.md }}>
-          <OffreInfoPanel type="ETABLISSEMENT" entityId={establishmentId} />
+          <OffreInfoPanel type="ETABLISSEMENT" entityId={establishmentId} refreshKey={offreRefreshKey} onContratChange={() => load(true)} />
         </View>
 
         {/* 4 Tabs matching Web */}
@@ -451,13 +468,21 @@ const EstablishmentDetails = ({ establishmentId, onBack }: EstablishmentDetailsP
                           </Text>
                           <View style={{ marginTop: 4, flexDirection: "row", alignItems: "center", gap: 6 }}>
                             <Badge
-                              label={isActif ? "Actif" : isPending ? "En attente" : c.etat || "Inactif"}
+                              label={isActif ? "Actif" : isPending ? "En attente" : "Inactif"}
                               tone={isActif ? "success" : isPending ? "warning" : "danger"}
                             />
                             {(c as any).accesMajeur && (
                               <Badge label="Majeure" tone="info" />
                             )}
                           </View>
+                          {/* Trace of the establishment code given when the class was created. */}
+                          {c.codeEtablissementUtilise != null ? (
+                            <Text style={styles.listItemMeta}>
+                              {c.codeEtablissementUtilise
+                                ? `Créée avec le code établissement ${c.codeEtablissementUtilise}`
+                                : "Créée sans code établissement"}
+                            </Text>
+                          ) : null}
                         </View>
                       </TouchableOpacity>
 
@@ -600,7 +625,6 @@ const EstablishmentDetails = ({ establishmentId, onBack }: EstablishmentDetailsP
         {/* Infos Système Tab */}
         {tab === "info" && (
           <View style={styles.card}>
-            <Row icon="fingerprint" label="ID" value={establishment.id} mono />
             <Row
               icon="calendar-alt"
               label="Date de création"
@@ -768,6 +792,7 @@ const createStyles = (colors: ReturnType<typeof useThemeColors>) => StyleSheet.c
     borderColor: colors.border,
     padding: spacing.lg,
     marginBottom: spacing.md,
+    ...shadow.card,
   },
   sectionTitle: { ...typography.bodyBold, color: colors.text, marginBottom: spacing.sm },
   row: { flexDirection: "row", alignItems: "center", paddingVertical: 7, gap: spacing.sm },
@@ -785,6 +810,8 @@ const createStyles = (colors: ReturnType<typeof useThemeColors>) => StyleSheet.c
   },
   codeLabel: { ...typography.caption, color: colors.primary },
   codeValue: { ...typography.bodyBold, color: colors.primary, fontFamily: "monospace" },
+  codeValueRow: { flexDirection: "row", alignItems: "center", gap: 8 },
+  codeCopyText: { ...typography.caption, color: colors.primary, fontWeight: "600" },
   tabsRow: { flexDirection: "row", gap: spacing.xs, marginBottom: spacing.md },
   tabButton: {
     flex: 1,

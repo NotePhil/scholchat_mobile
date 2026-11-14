@@ -27,7 +27,7 @@ import {
 import { useUser } from '../../../../context/UserContext';
 import { ClassEntity, ExerciseProgramme, Participation, Question, Reponse } from '../../../../types';
 import { formatDate, serverDateMs } from '../../../../utils/dates';
-import { questionEarned } from '../../../../utils/devoirs';
+import { answerDisplayText, expectedAnswerText, questionEarned } from '../../../../utils/devoirs';
 
 // LinearGradient via expo-linear-gradient (safe fallback to View if unavailable)
 let LinearGradient: any;
@@ -522,9 +522,7 @@ const ProgrammationCorrections = ({
                     const answer = student.answers.find((a) => a.questionId === q.id);
                     const gradeKey = `${student.id}-${q.id}`;
                     const isAutoType = ['QCM', 'VRAI_FAUX'].includes(q.typeQuestion || '');
-                    const correctChoices = (q.choixReponses || []).filter((c) => c.estCorrect);
-                    const expectedAnswer =
-                      correctChoices.length > 0 ? correctChoices.map((c) => c.texte).join(' / ') : q.reponse || null;
+                    const expectedAnswer = expectedAnswerText(q);
                     const estCorrecte = answer?.estCorrecte ?? null;
                     const needsGrading = !!answer && estCorrecte === null;
                     const alreadyGraded = !!answer && estCorrecte !== null;
@@ -600,7 +598,7 @@ const ProgrammationCorrections = ({
                                       : styles.answerNeutral,
                                 ]}
                               >
-                                {answer.reponseUtilisateur}
+                                {answerDisplayText(q, answer.reponseUtilisateur)}
                               </Text>
                             </View>
                           ) : (

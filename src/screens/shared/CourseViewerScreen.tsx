@@ -12,7 +12,7 @@ import {
 import { FontAwesome5 } from "@expo/vector-icons";
 import { useFocusEffect, useNavigation, useRoute } from "@react-navigation/native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { useThemeColors } from "../../styles/theme";
+import { useThemeColors, shadow } from "../../styles/theme";
 import { useThemeStore } from "../../store/useThemeStore";
 import { useUser } from "../../context/UserContext";
 import { useT } from "../../i18n";
@@ -349,7 +349,7 @@ const CourseViewerScreen = () => {
 
   const header = (
     <View style={styles.header}>
-      <TouchableOpacity onPress={() => navigation.goBack()} style={styles.iconButton} accessibilityLabel={t("common.back")}>
+      <TouchableOpacity hitSlop={10} onPress={() => navigation.goBack()} style={styles.iconButton} accessibilityLabel={t("common.back")}>
         <FontAwesome5 name="arrow-left" size={18} color={colors.text} />
       </TouchableOpacity>
       <Text style={styles.headerTitle} numberOfLines={1}>
@@ -755,6 +755,7 @@ const createStyles = (colors: ReturnType<typeof useThemeColors>, isDark: boolean
       borderColor: colors.border,
       padding: 14,
       gap: 8,
+      ...shadow.card,
     },
     emptyCard: { alignItems: "center", paddingVertical: 32 },
     cardTitle: { fontSize: 15, fontWeight: "700", color: colors.text, flexShrink: 1 },
@@ -779,7 +780,7 @@ const createStyles = (colors: ReturnType<typeof useThemeColors>, isDark: boolean
     statValueGreen: {
       fontSize: 12,
       fontWeight: "800",
-      color: colors.successDark,
+      color: colors.successText,
       backgroundColor: isDark ? "rgba(16,185,129,0.18)" : colors.successLight,
       paddingHorizontal: 10,
       paddingVertical: 3,
@@ -793,6 +794,7 @@ const createStyles = (colors: ReturnType<typeof useThemeColors>, isDark: boolean
       borderWidth: 1,
       borderColor: colors.border,
       overflow: "hidden",
+      ...shadow.card,
     },
     chapterCardExpanded: { borderColor: colors.primary },
     chapterHead: { flexDirection: "row", alignItems: "center", padding: 12, gap: 10 },

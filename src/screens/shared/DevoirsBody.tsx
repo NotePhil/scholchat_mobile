@@ -57,8 +57,8 @@ interface ClassGroup {
  * Homework tracker (web: StudentDevoirsContent.jsx): summary counts,
  * Tous / À faire / Rendus / Corrigés / En retard filters, and the homework
  * grouped by class then by course (collapsible; legacy homework without a
- * course is ignored). DEVOIR only: EXERCICE-type programmations
- * are shown inside the courses (class → course → exercises), each card with deadline, status and note.
+ * course is ignored). Lists both DEVOIR and EXERCICE-type programmations
+ * (each card carries its type badge), with deadline, status and note.
  * The attempt opens as a full page (ExerciseAttempt); a submitted devoir
  * opens the read-only copy (ExerciseResult).
  */
@@ -96,7 +96,8 @@ const DevoirsBody = ({
       else if (mode === "initial") setLoading(true);
       if (mode !== "silent") setError("");
       try {
-        const list = await loadDevoirs(userId, classes);
+        // Homework AND exercises: a class that only has EXERCICE-type work must not look empty here.
+        const list = await loadDevoirs(userId, classes, { includeExercises: true });
         if (seq !== seqRef.current) return;
         setDevoirs(list);
         setError("");
@@ -117,6 +118,12 @@ const DevoirsBody = ({
   useEffect(() => {
     load();
   }, [load]);
+
+  // Another learner (parent switching child): never show the previous child's list while loading.
+  useEffect(() => {
+    setDevoirs([]);
+    setLoading(true);
+  }, [userId]);
 
   // Coming back from the attempt / copy page: refresh statuses silently.
   useEffect(() => navigation.addListener("focus", () => load("silent")), [navigation, load]);

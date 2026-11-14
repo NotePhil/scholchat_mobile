@@ -34,7 +34,7 @@ import { BottomSheet, EmptyState, LoadingSpinner } from "../../../../components/
 import { useUser } from "../../../../context/UserContext";
 import { ClassEntity, ClassUser, Etablissement, Offre, Professor } from "../../../../types";
 import { useUiStore } from "../../../../store/useUiStore";
-import { useThemeColors } from "../../../../styles/theme";
+import { useThemeColors, gradients } from "../../../../styles/theme";
 import { useThemeStore } from "../../../../store/useThemeStore";
 import { formatDate } from "../../../../utils/dates";
 import { TranslationKey, translate, useT } from "../../../../i18n";
@@ -531,7 +531,7 @@ const CreateClassView = ({ userId, onBack, onDone }: CreateClassViewProps) => {
             />
           </View>
           <TouchableOpacity onPress={onDone} activeOpacity={0.85}>
-            <LinearGradient colors={["#2563EB", "#4F46E5"]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={styles.successBtn}>
+            <LinearGradient colors={gradients.primary} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={styles.successBtn}>
               <Text style={styles.successBtnText}>{t("profClasses.create.goToManagement")}</Text>
             </LinearGradient>
           </TouchableOpacity>
@@ -551,8 +551,8 @@ const CreateClassView = ({ userId, onBack, onDone }: CreateClassViewProps) => {
       >
         <View style={styles.formCard}>
           {/* Header */}
-          <LinearGradient colors={["#2563EB", "#4F46E5"]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={styles.formHeader}>
-            <TouchableOpacity onPress={onBack} style={styles.backBtn} accessibilityLabel={t("profClasses.create.back")} disabled={busy}>
+          <LinearGradient colors={gradients.primary} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={styles.formHeader}>
+            <TouchableOpacity hitSlop={10} onPress={onBack} style={styles.backBtn} accessibilityLabel={t("profClasses.create.back")} disabled={busy}>
               <FontAwesome5 name="arrow-left" size={14} color="#FFFFFF" />
             </TouchableOpacity>
             <View style={styles.formHeaderIcon}>
@@ -766,7 +766,7 @@ const CreateClassView = ({ userId, onBack, onDone }: CreateClassViewProps) => {
                 style={(busy || loadingEstablishments) && { opacity: 0.5 }}
                 activeOpacity={0.85}
               >
-                <LinearGradient colors={["#2563EB", "#4F46E5"]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={styles.submitBtn}>
+                <LinearGradient colors={gradients.primary} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={styles.submitBtn}>
                   {busy ? (
                     <ActivityIndicator size="small" color="#FFFFFF" />
                   ) : (
@@ -1144,7 +1144,7 @@ const DashboardClassesBody = ({ autoCreate }: DashboardClassesBodyProps = {}) =>
           </Text>
           {/* Create class (web: setActiveTab("create-class")) — compact header pill */}
           <TouchableOpacity onPress={() => setCurrentView("create")} activeOpacity={0.85} accessibilityLabel={t("profClasses.list.createClass")}>
-            <LinearGradient colors={["#2563EB", "#4F46E5"]} start={{ x: 0, y: 1 }} end={{ x: 1, y: 0 }} style={styles.createPill}>
+            <LinearGradient colors={gradients.primary} start={{ x: 0, y: 1 }} end={{ x: 1, y: 0 }} style={styles.createPill}>
               <FontAwesome5 name="plus" size={12} color="#FFFFFF" />
               <Text style={styles.createPillText} numberOfLines={1}>
                 {t("profClasses.list.createClass")}
@@ -1164,7 +1164,7 @@ const DashboardClassesBody = ({ autoCreate }: DashboardClassesBodyProps = {}) =>
             placeholderTextColor={p.muted}
           />
           {searchTerm.length > 0 ? (
-            <TouchableOpacity onPress={() => setSearchTerm("")} accessibilityLabel={t("profClasses.list.clear")}>
+            <TouchableOpacity hitSlop={10} onPress={() => setSearchTerm("")} accessibilityLabel={t("profClasses.list.clear")}>
               <FontAwesome5 name="times-circle" size={16} color={p.muted} />
             </TouchableOpacity>
           ) : null}
@@ -1174,14 +1174,14 @@ const DashboardClassesBody = ({ autoCreate }: DashboardClassesBodyProps = {}) =>
           <View style={styles.errorBox}>
             <FontAwesome5 name="exclamation-circle" size={14} color="#EF4444" />
             <Text style={styles.errorText}>{error}</Text>
-            <TouchableOpacity onPress={() => setError("")} accessibilityLabel={t("profClasses.list.close")}>
+            <TouchableOpacity hitSlop={10} onPress={() => setError("")} accessibilityLabel={t("profClasses.list.close")}>
               <FontAwesome5 name="times" size={12} color="#F87171" />
             </TouchableOpacity>
           </View>
         ) : null}
 
         {/* Access a class (token) */}
-        <LinearGradient colors={["#2563EB", "#4F46E5"]} start={{ x: 0, y: 1 }} end={{ x: 1, y: 0 }} style={styles.tokenCard}>
+        <LinearGradient colors={gradients.primary} start={{ x: 0, y: 1 }} end={{ x: 1, y: 0 }} style={styles.tokenCard}>
           <View style={styles.tokenWatermark} pointerEvents="none">
             <FontAwesome5 name="key" size={120} color="rgba(255,255,255,0.1)" />
           </View>
@@ -1205,8 +1205,8 @@ const DashboardClassesBody = ({ autoCreate }: DashboardClassesBodyProps = {}) =>
           </View>
         </LinearGradient>
 
-        {/* Status tabs */}
-        <View style={styles.tabsRow}>
+        {/* Status tabs — one scrollable line (they used to wrap onto a second row) */}
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.tabsRow}>
           {STATUS_TABS.map((tab) => {
             const active = currentTab === tab.id;
             return (
@@ -1223,7 +1223,7 @@ const DashboardClassesBody = ({ autoCreate }: DashboardClassesBodyProps = {}) =>
               </TouchableOpacity>
             );
           })}
-        </View>
+        </ScrollView>
 
         {/* Role filter (web: "Tous les rôles" select) — only roles present in the list */}
         {classes.some((c) => c.classRole) ? (
@@ -1340,7 +1340,7 @@ const createStyles = (colors: ReturnType<typeof useThemeColors>, p: ReturnType<t
     // ── List page ───────────────────────────────────────────────────────
     listScroll: { paddingHorizontal: 16, paddingTop: 12 },
     pageHeader: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 12, marginBottom: 20 },
-    pageTitle: { fontSize: 28, fontWeight: "900", color: p.title, flexShrink: 1 },
+    pageTitle: { fontSize: 22, fontWeight: "800", color: p.title, flexShrink: 1 },
     createPill: {
       flexDirection: "row",
       alignItems: "center",
@@ -1419,7 +1419,7 @@ const createStyles = (colors: ReturnType<typeof useThemeColors>, p: ReturnType<t
       minWidth: 96,
     },
     joinText: { color: "#2563EB", fontSize: 12, fontWeight: "900" },
-    tabsRow: { flexDirection: "row", gap: 8, marginBottom: 16, flexWrap: "wrap" },
+    tabsRow: { flexDirection: "row", gap: 8, paddingBottom: 12, paddingRight: 8 },
     tabPill: {
       paddingHorizontal: 20,
       paddingVertical: 10,

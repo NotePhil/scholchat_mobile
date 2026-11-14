@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { StyleSheet, Text, TouchableOpacity, View } from "react-native";
 import { FontAwesome5 } from "@expo/vector-icons";
-import { radius, spacing, typography, useThemeColors } from "../../styles/theme";
+import { radius, spacing, typography, useThemeColors, shadow } from "../../styles/theme";
 import { useAuthStore } from "../../store/useAuthStore";
 import { userService } from "../../services/api";
 import AddRoleSheet from "./AddRoleSheet";
@@ -134,13 +134,13 @@ const MyProfilesCard = () => {
     if (isCurrent) return { bg: `${tint}22`, fg: tint };
     switch (state) {
       case "active":
-        return { bg: `${colors.success}1F`, fg: colors.successDark };
+        return { bg: `${colors.success}1F`, fg: colors.successText };
       case "rejected":
-        return { bg: `${colors.danger}1F`, fg: colors.dangerDark };
+        return { bg: `${colors.danger}1F`, fg: colors.dangerText };
       case "documentsMissing":
-        return { bg: `${colors.warning}26`, fg: colors.warningDark };
+        return { bg: `${colors.warning}26`, fg: colors.warningText };
       default:
-        return { bg: `${colors.warning}22`, fg: colors.warningDark };
+        return { bg: `${colors.warning}22`, fg: colors.warningText };
     }
   };
 
@@ -191,7 +191,7 @@ const MyProfilesCard = () => {
 
       {isStudentSession && hasOtherProfiles ? (
         <View style={styles.noteBox}>
-          <FontAwesome5 name="info-circle" size={12} color={colors.infoDark} />
+          <FontAwesome5 name="info-circle" size={12} color={colors.infoText} />
           <Text style={styles.noteText}>{t("roleStatus.studentSwitchNote")}</Text>
         </View>
       ) : null}
@@ -238,6 +238,7 @@ const createStyles = (colors: ReturnType<typeof useThemeColors>) =>
       borderWidth: 1,
       borderColor: colors.border,
       padding: 16,
+      ...shadow.card,
     },
     header: { flexDirection: "row", alignItems: "center", gap: 8, marginBottom: spacing.sm },
     title: { fontSize: 16, fontWeight: "700", color: colors.text },
@@ -247,7 +248,7 @@ const createStyles = (colors: ReturnType<typeof useThemeColors>) =>
     label: { ...typography.bodyBold, color: colors.text, flex: 1 },
     pill: { paddingHorizontal: 8, paddingVertical: 3, borderRadius: radius.sm, maxWidth: "55%" },
     pillText: { fontSize: 11, fontWeight: "700" },
-    reason: { ...typography.caption, color: colors.dangerDark, marginLeft: 36, marginTop: 4 },
+    reason: { ...typography.caption, color: colors.dangerText, marginLeft: 36, marginTop: 4 },
     completeBtn: { flexDirection: "row", alignItems: "center", gap: 6, marginLeft: 36, marginTop: 6 },
     completeText: { fontSize: 12, fontWeight: "700", color: colors.primary },
     noteBox: {

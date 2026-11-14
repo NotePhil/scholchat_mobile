@@ -185,6 +185,35 @@ export const QUESTION_TYPE_KEY: Record<string, TranslationKey> = {
 export const sortedChoices = (q: Question) =>
   [...(q.choixReponses ?? [])].sort((a, b) => (a.ordreAffichage ?? 0) - (b.ordreAffichage ?? 0));
 
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+/**
+ * Text to show for a stored answer. Choice questions may hold the choice id
+ * (older submissions): it is resolved to the choice text, and a technical id
+ * that no longer matches any choice is never shown as-is.
+ */
+export const answerDisplayText = (q: Question, raw?: string | null): string => {
+  const value = raw == null ? '' : String(raw);
+  if (!value) return '';
+  const choice = (q.choixReponses ?? []).find((c) => c.id === value);
+  if (choice?.texte) return choice.texte;
+  return UUID_RE.test(value.trim()) ? '—' : value;
+};
+
+/**
+ * Expected answer of a question for the grading screens: the correct choice(s); for gap-fill /
+ * ordering / matching questions (no "correct" flag) every expected item in order; else the model answer.
+ */
+export const expectedAnswerText = (q: Question): string | null => {
+  const choices = sortedChoices(q).filter((c) => !!c.texte?.trim());
+  const correct = choices.filter((c) => c.estCorrect);
+  if (correct.length > 0) return correct.map((c) => c.texte).join(' / ');
+  if (choices.length > 0 && ['TROU', 'CLASSEMENT', 'ASSOCIATION'].includes(q.typeQuestion || '')) {
+    return choices.map((c) => c.texte).join(q.typeQuestion === 'CLASSEMENT' ? ' → ' : ', ');
+  }
+  return q.reponse?.trim() ? q.reponse : null;
+};
+
 /** "14", "14.5" — no trailing zeros. */
 export const fmtPoints = (n: number) => (Number.isInteger(n) ? String(n) : String(Math.round(n * 100) / 100));
 

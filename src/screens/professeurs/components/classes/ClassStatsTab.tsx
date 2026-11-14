@@ -3,7 +3,7 @@ import { Dimensions, StyleSheet, Text, TouchableOpacity, View } from "react-nati
 import { FontAwesome5 } from "@expo/vector-icons";
 import { BarChart as KitBarChart } from "react-native-chart-kit";
 import { BarChart, ProgressBar, SectionState, StatTile, scoreColor } from "../../../../components/common/LearningUI";
-import { radius, spacing, typography, useThemeColors } from "../../../../styles/theme";
+import { radius, spacing, typography, useThemeColors, shadow } from "../../../../styles/theme";
 import { fmtNote, learningService, pct } from "../../../../services/api";
 import type { ClasseStatistiques, EleveStat } from "../../../../services/api";
 import { useT } from "../../../../i18n";
@@ -295,7 +295,7 @@ const ClassStatsTab = ({ classId, onOpenCorrections, refreshKey = 0 }: Props) =>
 const createStyles = (colors: ReturnType<typeof useThemeColors>) =>
   StyleSheet.create({
     tiles: { flexDirection: "row", flexWrap: "wrap", gap: spacing.sm },
-    card: { backgroundColor: colors.surface, borderRadius: radius.lg, borderWidth: 1, borderColor: colors.border, padding: spacing.md, gap: spacing.sm },
+    card: { backgroundColor: colors.surface, borderRadius: radius.lg, borderWidth: 1, borderColor: colors.border, padding: spacing.md, gap: spacing.sm, ...shadow.card },
     title: { ...typography.bodyBold, color: colors.text },
     muted: { ...typography.caption, color: colors.textMuted },
     pctText: { ...typography.captionBold },
@@ -315,7 +315,7 @@ const createStyles = (colors: ReturnType<typeof useThemeColors>) =>
     sortText: { ...typography.captionBold, color: colors.textMuted },
     studentRow: { gap: 6, paddingVertical: spacing.sm, borderTopWidth: 1, borderTopColor: colors.border },
     avatar: { width: 28, height: 28, borderRadius: 14, backgroundColor: colors.primaryLight, alignItems: "center", justifyContent: "center" },
-    avatarText: { ...typography.captionBold, color: colors.primaryDark },
+    avatarText: { ...typography.captionBold, color: colors.primaryText },
   });
 
 export default ClassStatsTab;

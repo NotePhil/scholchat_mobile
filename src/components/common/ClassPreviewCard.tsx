@@ -96,7 +96,7 @@ const createStyles = (colors: ReturnType<typeof useThemeColors>) =>
       gap: 6,
     },
     headRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
-    heading: { ...typography.caption, color: colors.successDark, fontWeight: '700', textTransform: 'uppercase', letterSpacing: 0.4 },
+    heading: { ...typography.caption, color: colors.successText, fontWeight: '700', textTransform: 'uppercase', letterSpacing: 0.4 },
     titleRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, marginTop: 2, marginBottom: 2 },
     icon: { width: 34, height: 34, borderRadius: 10, backgroundColor: colors.success, alignItems: 'center', justifyContent: 'center' },
     title: { ...typography.bodyBold, color: colors.text, fontSize: 16, flex: 1 },

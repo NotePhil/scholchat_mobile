@@ -2,7 +2,7 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Alert, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { FontAwesome5 } from '@expo/vector-icons';
 import { BottomSheet, Badge, Button } from '../ui';
-import { colors, radius, spacing, typography, useThemeColors } from '../../styles/theme';
+import { colors, radius, shadow, spacing, typography, useThemeColors } from '../../styles/theme';
 import { contratService, PaymentInfo } from '../../services/api/contratService';
 import { offerService } from '../../services/api';
 import { useAuthStore } from '../../store/useAuthStore';
@@ -15,6 +15,8 @@ interface OffreInfoPanelProps {
   entityId: string;
   /** Called after a successful renewal / offer change (e.g. to refresh the class capacity). */
   onContratChange?: () => void;
+  /** Bump to silently re-read the contract (e.g. the "Classes x / max" counter after a class was created or (de)activated). */
+  refreshKey?: number;
 }
 
 /**
@@ -42,7 +44,7 @@ type ActionMode = 'prolonger' | 'changer' | 'admin' | null;
  * the class "Aperçu" tab and the establishment "Forfait" tab, matching web
  * using the exact same component in both places.
  */
-const OffreInfoPanel = ({ type, entityId, onContratChange }: OffreInfoPanelProps) => {
+const OffreInfoPanel = ({ type, entityId, onContratChange, refreshKey = 0 }: OffreInfoPanelProps) => {
   const colors = useThemeColors();
   const styles = useMemo(() => createStyles(colors), [colors]);
   const role = useAuthStore((s) => s.role);
@@ -60,9 +62,9 @@ const OffreInfoPanel = ({ type, entityId, onContratChange }: OffreInfoPanelProps
   const [adminSaving, setAdminSaving] = useState(false);
   const alertedRef = useRef(false);
 
-  const chargerContrat = useCallback(async () => {
+  const chargerContrat = useCallback(async (silent = false) => {
     if (!entityId) return;
-    setLoading(true);
+    if (!silent) setLoading(true);
     setError('');
     try {
       const data = type === 'ETABLISSEMENT' ? await contratService.getForEstablishment(entityId) : await contratService.getForClass(entityId);
@@ -80,6 +82,12 @@ const OffreInfoPanel = ({ type, entityId, onContratChange }: OffreInfoPanelProps
     alertedRef.current = false;
     chargerContrat();
   }, [chargerContrat]);
+
+  // Silent refresh asked by the parent screen (keeps the panel on screen, no spinner).
+  useEffect(() => {
+    if (refreshKey > 0) chargerContrat(true);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [refreshKey]);
 
   useEffect(() => {
     if (contrat?.statut === 'EXPIRE' && !alertedRef.current) {
@@ -131,8 +139,8 @@ const OffreInfoPanel = ({ type, entityId, onContratChange }: OffreInfoPanelProps
     setActionError('');
     setAdminSaving(true);
     try {
-      if (type === 'ETABLISSEMENT') await contratService.assignEstablishmentOfferAsAdmin(entityId, nouvelleOffreId);
-      else await contratService.assignClassOfferAsAdmin(entityId, nouvelleOffreId);
+      if (type === 'ETABLISSEMENT') await contratService.assignEstablishmentOfferAsAdmin(entityId, nouvelleOffreId, periodicite);
+      else await contratService.assignClassOfferAsAdmin(entityId, nouvelleOffreId, periodicite);
       Alert.alert('Succès', 'Offre attribuée avec succès !');
       closeAction();
       await chargerContrat();
@@ -371,7 +379,7 @@ const Row = ({ label, value, danger }: { label: string; value?: string; danger?:
 };
 
 const createStyles = (colors: ReturnType<typeof useThemeColors>) => StyleSheet.create({
-  card: { backgroundColor: colors.surface, borderRadius: radius.md, borderWidth: 1, borderColor: colors.border, padding: spacing.lg },
+  card: { backgroundColor: colors.surface, borderRadius: radius.md, borderWidth: 1, borderColor: colors.border, padding: spacing.lg, ...shadow.card },
   header: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: spacing.sm },
   title: { ...typography.bodyBold, color: colors.text, fontSize: 15 },
   loadingText: { ...typography.caption, color: colors.textMuted },

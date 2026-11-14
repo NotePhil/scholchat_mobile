@@ -29,7 +29,7 @@ const NoCourseNotice = ({ classeId, classeNom, onNavigate }: Props) => {
   const { t } = useT();
   return (
     <View style={styles.row}>
-      <Text style={[styles.text, { color: colors.warningDark }]}>
+      <Text style={[styles.text, { color: colors.warningText }]}>
         {classeNom ? `${classeNom} : ` : ""}
         {t("learning.schedule.noCourses")}
       </Text>

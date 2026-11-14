@@ -2,11 +2,12 @@ import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { Alert, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { FontAwesome5 } from '@expo/vector-icons';
 import { Badge, BottomSheet, Button, EmptyState, Input, LoadingSpinner } from '../../../../components/ui';
-import { colors, spacing, typography, useThemeColors } from '../../../../styles/theme';
+import { colors, spacing, typography, useThemeColors, shadow } from '../../../../styles/theme';
 import { exerciseProgrammerService, participationService, reponseService } from '../../../../services/api';
 import { useUser } from '../../../../context/UserContext';
 import { Participation, Question, Reponse } from '../../../../types';
 import { formatDateTime } from '../../../../utils/dates';
+import { answerDisplayText } from '../../../../utils/devoirs';
 
 interface CorrectionsModalProps {
   visible: boolean;
@@ -187,7 +188,7 @@ const GradingDetail = ({ participation, onClose, onGraded }: GradingDetailProps)
                 <Text style={styles.questionText}>
                   {index + 1}. {q.intitule}
                 </Text>
-                <Text style={styles.answerText}>Réponse : {r?.reponseUtilisateur ?? '—'}</Text>
+                <Text style={styles.answerText}>Réponse : {r ? answerDisplayText(q, r.reponseUtilisateur) || '—' : '—'}</Text>
                 <TouchableOpacity style={styles.correctToggle} onPress={() => toggleCorrect(q)} disabled={!r}>
                   <FontAwesome5
                     name={r?.estCorrecte ? 'check-circle' : 'times-circle'}
@@ -223,7 +224,7 @@ const GradingDetail = ({ participation, onClose, onGraded }: GradingDetailProps)
 const createStyles = (colors: ReturnType<typeof useThemeColors>) => StyleSheet.create({
   scroll: { maxHeight: 500 },
   error: { color: colors.danger, marginBottom: spacing.md },
-  card: { backgroundColor: colors.surface, borderRadius: 12, padding: spacing.md, marginBottom: spacing.md },
+  card: { backgroundColor: colors.surface, borderRadius: 12, padding: spacing.md, marginBottom: spacing.md, ...shadow.card },
   cardHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: spacing.xs },
   cardTitle: { ...typography.bodyBold, color: colors.text },
   cardSubtitle: { ...typography.body, color: colors.textMuted },

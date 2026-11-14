@@ -2,7 +2,7 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { Keyboard, Platform, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { FontAwesome5 } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { colors, useThemeColors } from '../../styles/theme';
+import { colors, shadow, useThemeColors } from '../../styles/theme';
 import { useMessagesStore } from '../../store/useMessagesStore';
 import { useT } from '../../i18n';
 
@@ -68,16 +68,21 @@ const MobileFooterNav = ({
         style={[styles.navItem, active && styles.navItemActive]}
         onPress={() => onTabPress(item.tab)}
         activeOpacity={0.7}
+        // The item is ~41pt tall; the slop brings the target to 48 without making the bar taller.
+        hitSlop={{ top: 4, bottom: 6 }}
+        accessibilityRole="tab"
+        accessibilityState={{ selected: active }}
+        accessibilityLabel={item.badgeCount ? `${item.label}, ${item.badgeCount}` : item.label}
       >
         <View style={[styles.iconWrap, active && { backgroundColor: `${accentColor}18` }]}>
-          <FontAwesome5 name={item.icon} size={18} color={active ? accentColor : colors.gray} solid={active} />
+          <FontAwesome5 name={item.icon} size={18} color={active ? accentColor : colors.gray} solid />
           {item.badgeCount ? (
             <View style={styles.badge}>
               <Text style={styles.badgeText}>{item.badgeCount > 9 ? '9+' : item.badgeCount}</Text>
             </View>
           ) : null}
         </View>
-        <Text style={[styles.label, { color: active ? accentColor : colors.gray }]}>{item.label}</Text>
+        <Text style={[styles.label, { color: active ? accentColor : colors.gray }]} numberOfLines={1}>{item.label}</Text>
       </TouchableOpacity>
     );
   };
@@ -99,9 +104,10 @@ const MobileFooterNav = ({
       {items.map(renderItem)}
 
       <View style={styles.centerSlot}>
-        <TouchableOpacity
+        <TouchableOpacity hitSlop={10}
           style={[styles.fab, { backgroundColor: accentColor }]}
           onPress={onOpenQuickActions}
+          activeOpacity={0.85}
           accessibilityRole="button"
           accessibilityLabel={t('nav.quickActions')}
         >
@@ -127,13 +133,9 @@ const createStyles = (colors: ReturnType<typeof useThemeColors>) => StyleSheet.c
     borderTopWidth: 1,
     borderTopColor: colors.border,
     paddingTop: 6,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: -3 },
-    shadowOpacity: 0.08,
-    shadowRadius: 6,
-    elevation: 8,
+    ...shadow.nav,
   },
-  navItem: { alignItems: 'center', justifyContent: 'center', minWidth: 54, gap: 2 },
+  navItem: { alignItems: 'center', justifyContent: 'center', minWidth: 56, gap: 2 },
   navItemActive: {},
   iconWrap: { paddingHorizontal: 12, paddingVertical: 4, borderRadius: 12 },
   badge: {
@@ -159,11 +161,9 @@ const createStyles = (colors: ReturnType<typeof useThemeColors>) => StyleSheet.c
     borderRadius: 27,
     alignItems: 'center',
     justifyContent: 'center',
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.25,
-    shadowRadius: 6,
-    elevation: 8,
+    ...shadow.md,
+    shadowOpacity: 0.22,
+    elevation: 14,
   },
 });
 

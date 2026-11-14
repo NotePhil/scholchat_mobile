@@ -3,21 +3,27 @@ import { Dimensions, RefreshControl, ScrollView, StyleSheet, Text, TouchableOpac
 import { FontAwesome5 } from "@expo/vector-icons";
 import { BarChart, PieChart } from "react-native-chart-kit";
 import { Card, HeroCard, LoadingSpinner, QuickActionGrid } from "../../components/ui";
-import { colors, spacing, typography, useThemeColors } from "../../styles/theme";
+import { colors, spacing, typography, useThemeColors, shadow } from "../../styles/theme";
 import { classAdminService, establishmentService } from "../../services/api";
 import { useUser } from "../../context/UserContext";
 import type { QuickAction } from "../shared/QuickActionsSheet";
 
+import { translate } from "../../i18n";
 const CHART_WIDTH = Dimensions.get("window").width - 32;
 const DIST_COLORS = ["#3B82F6", "#10B981", "#F59E0B", "#EF4444", "#8B5CF6", "#EC4899"];
 
-const chartConfig = {
-  backgroundGradientFrom: colors.surface,
-  backgroundGradientTo: colors.surface,
-  decimalPlaces: 0,
-  color: (opacity = 1) => `rgba(59, 130, 246, ${opacity})`,
-  labelColor: (opacity = 1) => `rgba(55, 65, 81, ${opacity})`,
-  barPercentage: 0.6,
+/** Chart colours follow the theme: built per render palette, not once at module load (which froze them to light). */
+const makeChartConfig = (c: ReturnType<typeof useThemeColors>) => {
+  const isDark = c.surface !== colors.surface; // `colors` here is the static light palette
+  return {
+    backgroundGradientFrom: c.surface,
+    backgroundGradientTo: c.surface,
+    decimalPlaces: 0,
+    color: (opacity = 1) => `rgba(59, 130, 246, ${opacity})`,
+    labelColor: (opacity = 1) => (isDark ? `rgba(203, 213, 225, ${opacity})` : `rgba(71, 85, 105, ${opacity})`),
+    propsForBackgroundLines: { stroke: c.border },
+    barPercentage: 0.6,
+  };
 };
 
 interface EstablishmentOverviewBodyProps {
@@ -41,6 +47,7 @@ interface EstablishmentOverviewBodyProps {
 const EstablishmentOverviewBody = ({ onNavigate, accentColor = colors.primary, quickActions = [], onQuickAction }: EstablishmentOverviewBodyProps) => {
   const colors = useThemeColors();
   const styles = useMemo(() => createStyles(colors), [colors]);
+  const chartConfig = useMemo(() => makeChartConfig(colors), [colors]);
   const { user } = useUser();
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
@@ -113,7 +120,7 @@ const EstablishmentOverviewBody = ({ onNavigate, accentColor = colors.primary, q
           subtitle={`Gérez vos ${establishments.length} établissements et supervisez vos classes en temps réel.`}
           accentColor={accentColor}
           topRight={
-            <TouchableOpacity onPress={handleRefresh} style={styles.refreshButton}>
+            <TouchableOpacity hitSlop={10} accessibilityRole="button" accessibilityLabel={translate('a11y.refresh')} onPress={handleRefresh} style={styles.refreshButton}>
               <FontAwesome5 name="sync-alt" size={16} color={colors.primary} />
             </TouchableOpacity>
           }
@@ -149,11 +156,6 @@ const EstablishmentOverviewBody = ({ onNavigate, accentColor = colors.primary, q
           </View>
           <Text style={styles.statLabel}>Élèves inscrits</Text>
           <Text style={styles.statNumber}>{totalStudents}</Text>
-          <View style={styles.trendRow}>
-            <FontAwesome5 name="arrow-up" size={9} color="#059669" />
-            <Text style={styles.trendText}>+12%</Text>
-            <Text style={styles.trendCaption}>ce mois</Text>
-          </View>
           <Text style={styles.statSubtitle}>Nombre total d'élèves</Text>
         </View>
 
@@ -237,7 +239,7 @@ const EstablishmentOverviewBody = ({ onNavigate, accentColor = colors.primary, q
             <Text style={styles.actionSub}>Consulter et modifier</Text>
           </TouchableOpacity>
 
-          <TouchableOpacity style={[styles.actionButton, { backgroundColor: "#D1FAE5" }]} onPress={() => onNavigate?.("create-class")}>
+          <TouchableOpacity style={[styles.actionButton, { backgroundColor: colors.successLight }]} onPress={() => onNavigate?.("create-class")}>
             <View style={[styles.actionIconBox, { backgroundColor: "#059669" }]}>
               <FontAwesome5 name="building" size={16} color={colors.white} />
             </View>
@@ -245,7 +247,7 @@ const EstablishmentOverviewBody = ({ onNavigate, accentColor = colors.primary, q
             <Text style={styles.actionSub}>Lancer un programme</Text>
           </TouchableOpacity>
 
-          <TouchableOpacity style={[styles.actionButton, { backgroundColor: "#E0E7FF" }]} onPress={() => onNavigate?.("manage-class")}>
+          <TouchableOpacity style={[styles.actionButton, { backgroundColor: colors.purpleLight }]} onPress={() => onNavigate?.("manage-class")}>
             <View style={[styles.actionIconBox, { backgroundColor: "#4F46E5" }]}>
               <FontAwesome5 name="users" size={16} color={colors.white} />
             </View>
@@ -272,7 +274,7 @@ const EstablishmentOverviewBody = ({ onNavigate, accentColor = colors.primary, q
 const createStyles = (colors: ReturnType<typeof useThemeColors>) => StyleSheet.create({
   content: { flex: 1, paddingHorizontal: 16 },
   header: { flexDirection: "row", alignItems: "flex-start", marginTop: 20, marginBottom: spacing.lg },
-  title: { ...typography.h1, color: colors.text, marginBottom: 4 },
+  title: { ...typography.pageTitle, color: colors.text, marginBottom: 4 },
   subtitle: { ...typography.body, color: colors.textMuted },
   refreshButton: { padding: 8, backgroundColor: colors.grayLight, borderRadius: 20 },
   error: { color: colors.danger, marginBottom: spacing.md },
@@ -283,18 +285,14 @@ const createStyles = (colors: ReturnType<typeof useThemeColors>) => StyleSheet.c
     borderRadius: 16,
     padding: spacing.md,
     marginBottom: spacing.md,
-    shadowColor: "#000",
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.06,
-    shadowRadius: 8,
-    elevation: 2,
+    ...shadow.card,
   },
   statIconBox: { width: 36, height: 36, borderRadius: 10, alignItems: "center", justifyContent: "center", marginBottom: spacing.sm },
   statLabel: { ...typography.caption, color: colors.textMuted, fontWeight: "700", textTransform: "uppercase", fontSize: 10 },
   statNumber: { ...typography.h1, color: colors.text, fontSize: 26, marginTop: 2 },
   statSubtitle: { ...typography.caption, color: colors.primary, marginTop: spacing.xs, fontSize: 11, fontWeight: "600" },
   trendRow: { flexDirection: "row", alignItems: "center", gap: 3, marginTop: spacing.xs },
-  trendText: { fontSize: 11, fontWeight: "700", color: "#059669" },
+  trendText: { fontSize: 11, fontWeight: "700", color: colors.successText },
   trendCaption: { ...typography.caption, color: colors.textMuted, fontSize: 10, fontStyle: "italic" },
   chartCard: { marginBottom: spacing.md, padding: spacing.md },
   chartTitle: { ...typography.bodyBold, color: colors.text },

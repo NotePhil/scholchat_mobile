@@ -7,6 +7,7 @@ import { rejectionClassService, rejectionService } from "../../../services/api";
 import { RejectionMotif } from "../../../types";
 import { formatDateTime as formatServerDateTime } from "../../../utils/dates";
 
+import { translate } from "../../../i18n";
 // LinearGradient with safe fallback
 let LinearGradient: any;
 try { LinearGradient = require("expo-linear-gradient").LinearGradient; } catch { LinearGradient = ({ children, style }: any) => <View style={style}>{children}</View>; }
@@ -15,7 +16,7 @@ type MotifType = "prof" | "classe";
 
 const TYPE_CONFIG: Record<MotifType, { label: string; icon: string; gradient: string[]; lightBg: string; textColor: string }> = {
   prof: { label: "Professeur", icon: "user-check", gradient: ["#6366F1", "#4338CA"], lightBg: colors.primaryLight, textColor: colors.primary },
-  classe: { label: "Classe", icon: "users", gradient: ["#10B981", "#059669"], lightBg: colors.successLight, textColor: colors.success },
+  classe: { label: "Classe", icon: "users", gradient: ["#059669", "#047857"], lightBg: colors.successLight, textColor: colors.success },
 };
 
 const formatDate = (dateString?: string) => {
@@ -113,7 +114,7 @@ const MotifsDeRejetBody = () => {
             <Text style={styles.countBadgeText}>{motifs.length} motif{motifs.length !== 1 ? "s" : ""}</Text>
           </View>
         </View>
-        <TouchableOpacity onPress={openCreate} style={styles.addFab}>
+        <TouchableOpacity hitSlop={10} accessibilityRole="button" accessibilityLabel={translate('a11y.add')} onPress={openCreate} style={styles.addFab}>
           <FontAwesome5 name="plus" size={16} color={colors.white} />
         </TouchableOpacity>
       </LinearGradient>
@@ -160,8 +161,8 @@ const MotifsDeRejetBody = () => {
               <View style={styles.cardBody}>
                 {/* Code chip */}
                 <View style={styles.cardTop}>
-                  <View style={[styles.codeBadge, { backgroundColor: cfg.lightBg }]}>
-                    <Text style={[styles.codeText, { color: cfg.textColor }]}>{m.code}</Text>
+                  <View style={[styles.codeBadge, { backgroundColor: type === "prof" ? colors.primaryLight : colors.successLight }]}>
+                    <Text style={[styles.codeText, { color: type === "prof" ? colors.primaryText : colors.successText }]}>{m.code}</Text>
                   </View>
                   {m.dateCreation ? (
                     <View style={styles.datePill}>
@@ -183,7 +184,7 @@ const MotifsDeRejetBody = () => {
                     </LinearGradient>
                   </TouchableOpacity>
                   <TouchableOpacity style={styles.deleteBtn} onPress={() => handleDelete(m)}>
-                    <FontAwesome5 name="trash" size={11} color={colors.danger} />
+                    <FontAwesome5 name="trash-alt" size={11} color={colors.danger} />
                     <Text style={styles.deleteBtnText}>Supprimer</Text>
                   </TouchableOpacity>
                 </View>

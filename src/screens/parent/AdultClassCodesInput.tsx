@@ -44,7 +44,7 @@ const AdultClassCodesInput = ({ codes, onChange, error, disabled }: Props) => {
             accessibilityLabel={t("adultChild.codes.itemLabel", { index: i + 1 })}
           />
           {list.length > 1 ? (
-            <TouchableOpacity
+            <TouchableOpacity hitSlop={10}
               onPress={() => removeAt(i)}
               disabled={disabled}
               style={styles.remove}

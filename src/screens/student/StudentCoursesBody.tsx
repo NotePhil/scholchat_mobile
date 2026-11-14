@@ -15,9 +15,9 @@ import { useNavigation } from "@react-navigation/native";
 import { coursProgrammerService, coursService, liveSessionService } from "../../services/api";
 import { CoursProgramme } from "../../types";
 import { useUser } from "../../context/UserContext";
-import { useThemeColors } from "../../styles/theme";
+import { useThemeColors, shadow } from "../../styles/theme";
 import { useThemeStore } from "../../store/useThemeStore";
-import { useT, TranslationKey } from "../../i18n";
+import { useT, TranslationKey, translate } from "../../i18n";
 import { formatDate, formatTime, serverDateMs } from "../../utils/dates";
 
 type Etat = "PLANIFIE" | "EN_COURS" | "TERMINE" | "ANNULE";
@@ -176,13 +176,13 @@ const StudentCoursesBody = ({ learnerId, childName, topSlot }: StudentCoursesBod
   const toneColors = (tone: "info" | "success" | "neutral" | "danger") => {
     switch (tone) {
       case "success":
-        return { fg: colors.successDark, bg: isDark ? "rgba(16,185,129,0.18)" : colors.successLight };
+        return { fg: colors.successText, bg: isDark ? "rgba(16,185,129,0.18)" : colors.successLight };
       case "danger":
-        return { fg: colors.dangerDark, bg: isDark ? "rgba(239,68,68,0.18)" : colors.dangerLight };
+        return { fg: colors.dangerText, bg: isDark ? "rgba(239,68,68,0.18)" : colors.dangerLight };
       case "neutral":
         return { fg: colors.textMuted, bg: colors.surfaceElevated };
       default:
-        return { fg: colors.infoDark, bg: isDark ? "rgba(59,130,246,0.18)" : colors.infoLight };
+        return { fg: colors.infoText, bg: isDark ? "rgba(59,130,246,0.18)" : colors.infoLight };
     }
   };
 
@@ -198,8 +198,8 @@ const StudentCoursesBody = ({ learnerId, childName, topSlot }: StudentCoursesBod
   const paged = filtered.slice((safePage - 1) * PAGE_SIZE, safePage * PAGE_SIZE);
 
   const stats = [
-    { label: t("studentCourses.filterPlanned"), value: courses.filter((c) => c.etatCoursProgramme === "PLANIFIE").length, color: colors.infoDark },
-    { label: t("studentCourses.filterLive"), value: courses.filter((c) => c.etatCoursProgramme === "EN_COURS").length, color: colors.successDark },
+    { label: t("studentCourses.filterPlanned"), value: courses.filter((c) => c.etatCoursProgramme === "PLANIFIE").length, color: colors.infoText },
+    { label: t("studentCourses.filterLive"), value: courses.filter((c) => c.etatCoursProgramme === "EN_COURS").length, color: colors.successText },
     { label: t("studentCourses.filterDone"), value: courses.filter((c) => c.etatCoursProgramme === "TERMINE").length, color: colors.textMuted },
     { label: t("studentCourses.statsTotal"), value: courses.length, color: colors.purple },
   ];
@@ -243,7 +243,7 @@ const StudentCoursesBody = ({ learnerId, childName, topSlot }: StudentCoursesBod
             returnKeyType="search"
           />
           {searchTerm ? (
-            <TouchableOpacity onPress={() => setSearchTerm("")} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}>
+            <TouchableOpacity accessibilityRole="button" accessibilityLabel={translate('a11y.clear')} onPress={() => setSearchTerm("")} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}>
               <FontAwesome5 name="times-circle" size={14} color={colors.textLight} />
             </TouchableOpacity>
           ) : null}
@@ -399,12 +399,12 @@ const StudentCoursesBody = ({ learnerId, childName, topSlot }: StudentCoursesBod
                     ) : etat === "ANNULE" ? (
                       <View style={[styles.note, { backgroundColor: toneColors("danger").bg }]}>
                         <FontAwesome5 name="exclamation-circle" size={13} color={colors.danger} />
-                        <Text style={[styles.noteText, { color: colors.dangerDark }]}>{t("studentCourses.cancelledNote")}</Text>
+                        <Text style={[styles.noteText, { color: colors.dangerText }]}>{t("studentCourses.cancelledNote")}</Text>
                       </View>
                     ) : (
                       <View style={[styles.note, { backgroundColor: toneColors("info").bg }]}>
                         <FontAwesome5 name="clock" size={13} color={colors.primary} />
-                        <Text style={[styles.noteText, { color: colors.infoDark }]}>{t("studentCourses.waitingNote")}</Text>
+                        <Text style={[styles.noteText, { color: colors.infoText }]}>{t("studentCourses.waitingNote")}</Text>
                       </View>
                     )}
                   </View>
@@ -419,7 +419,7 @@ const StudentCoursesBody = ({ learnerId, childName, topSlot }: StudentCoursesBod
                 {t("studentCourses.pageInfo", { count: filtered.length, page: safePage, pages: totalPages })}
               </Text>
               <View style={styles.pageButtons}>
-                <TouchableOpacity
+                <TouchableOpacity hitSlop={10}
                   style={[styles.pageButton, safePage === 1 && styles.pageButtonDisabled]}
                   disabled={safePage === 1}
                   onPress={() => setPage((p) => Math.max(1, p - 1))}
@@ -427,7 +427,7 @@ const StudentCoursesBody = ({ learnerId, childName, topSlot }: StudentCoursesBod
                 >
                   <FontAwesome5 name="chevron-left" size={11} color={colors.text} />
                 </TouchableOpacity>
-                <TouchableOpacity
+                <TouchableOpacity hitSlop={10}
                   style={[styles.pageButton, safePage === totalPages && styles.pageButtonDisabled]}
                   disabled={safePage === totalPages}
                   onPress={() => setPage((p) => Math.min(totalPages, p + 1))}
@@ -470,6 +470,7 @@ const createStyles = (colors: ReturnType<typeof useThemeColors>, isDark: boolean
       borderColor: colors.border,
       padding: 12,
       gap: 10,
+      ...shadow.card,
     },
     headerTop: { flexDirection: "row", alignItems: "center", gap: 10 },
     headerIcon: {
@@ -534,6 +535,7 @@ const createStyles = (colors: ReturnType<typeof useThemeColors>, isDark: boolean
       borderWidth: 1,
       borderColor: colors.border,
       backgroundColor: colors.surface,
+      ...shadow.card,
     },
     emptyTitle: { fontSize: 15, fontWeight: "700", color: colors.text, textAlign: "center" },
     list: { gap: 12 },
@@ -543,6 +545,7 @@ const createStyles = (colors: ReturnType<typeof useThemeColors>, isDark: boolean
       borderWidth: 1.5,
       borderColor: colors.border,
       overflow: "hidden",
+      ...shadow.card,
     },
     cardLive: { borderColor: colors.success },
     liveBanner: {
@@ -625,6 +628,7 @@ const createStyles = (colors: ReturnType<typeof useThemeColors>, isDark: boolean
       borderColor: colors.border,
       padding: 14,
       gap: 10,
+      ...shadow.card,
     },
     statsHead: { flexDirection: "row", alignItems: "center", gap: 8 },
     statsTitle: { fontSize: 14, fontWeight: "700", color: colors.text },

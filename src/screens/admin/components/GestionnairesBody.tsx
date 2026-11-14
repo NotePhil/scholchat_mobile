@@ -6,6 +6,7 @@ import { colors, radius, shadow, spacing, typography, useThemeColors } from "../
 import { gestionnaireService } from "../../../services/api";
 import { Gestionnaire } from "../../../types";
 
+import { translate } from "../../../i18n";
 // LinearGradient with safe fallback
 let LinearGradient: any;
 try { LinearGradient = require("expo-linear-gradient").LinearGradient; } catch { LinearGradient = ({ children, style }: any) => <View style={style}>{children}</View>; }
@@ -70,7 +71,7 @@ export const GestionnairesBody = ({ autoCreate = false }: GestionnairesBodyProps
             </View>
           </View>
         </View>
-        <TouchableOpacity style={styles.addFab} onPress={() => setShowCreateModal(true)} activeOpacity={0.8}>
+        <TouchableOpacity hitSlop={10} accessibilityRole="button" accessibilityLabel={translate('a11y.add')} style={styles.addFab} onPress={() => setShowCreateModal(true)} activeOpacity={0.8}>
           <FontAwesome5 name="plus" size={16} color={colors.white} />
         </TouchableOpacity>
       </LinearGradient>
@@ -79,7 +80,7 @@ export const GestionnairesBody = ({ autoCreate = false }: GestionnairesBodyProps
       <View style={styles.searchWrap}>
         <View style={styles.searchRow}>
           <FontAwesome5 name="search" size={13} color={colors.textMuted} />
-          <Input placeholder="Rechercher par nom, email..." value={searchTerm} onChangeText={setSearchTerm} style={styles.searchInput} />
+          <Input placeholder="Rechercher par nom, email..." value={searchTerm} onChangeText={setSearchTerm} containerStyle={{ flex: 1, marginBottom: 0 }} style={styles.searchInput} />
         </View>
       </View>
 
@@ -150,7 +151,7 @@ export const GestionnairesBody = ({ autoCreate = false }: GestionnairesBodyProps
                       </LinearGradient>
                     </TouchableOpacity>
                     <TouchableOpacity style={styles.deleteBtn} onPress={() => handleDelete(g)} activeOpacity={0.8}>
-                      <FontAwesome5 name="trash" size={11} color={colors.danger} />
+                      <FontAwesome5 name="trash-alt" size={11} color={colors.danger} />
                       <Text style={styles.deleteBtnText}>Supprimer</Text>
                     </TouchableOpacity>
                   </View>
@@ -268,7 +269,7 @@ const createStyles = (colors: ReturnType<typeof useThemeColors>) => StyleSheet.c
   // Search
   searchWrap: { paddingHorizontal: 16, marginBottom: 8 },
   searchRow: { flexDirection: "row", alignItems: "center", gap: 8, backgroundColor: colors.surface, borderRadius: radius.lg, borderWidth: 1, borderColor: colors.border, paddingLeft: 12, ...shadow.sm },
-  searchInput: { flex: 1, borderWidth: 0, shadowOpacity: 0, backgroundColor: "transparent" },
+  searchInput: { borderWidth: 0, shadowOpacity: 0, backgroundColor: "transparent", paddingVertical: 10 },
   list: { flex: 1, paddingHorizontal: 16 },
   errorBox: { backgroundColor: colors.dangerLight, borderRadius: radius.md, padding: spacing.md, marginBottom: spacing.md },
   errorText: { color: colors.danger, fontSize: 13 },

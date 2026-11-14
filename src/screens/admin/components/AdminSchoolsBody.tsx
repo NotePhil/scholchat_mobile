@@ -3,13 +3,14 @@ import { Alert, ScrollView, StyleSheet, Text, TouchableOpacity, View } from "rea
 import { FontAwesome5 } from "@expo/vector-icons";
 import { Badge, BottomSheet, Button, DropdownField, EmptyState, Input, LoadingSpinner } from "../../../components/ui";
 import PaymentModal from "../../../components/common/PaymentModal";
-import { colors, radius, shadow, spacing, typography, useThemeColors } from "../../../styles/theme";
+import { colors, radius, shadow, spacing, typography, useThemeColors, useThemeGradients } from "../../../styles/theme";
 import { establishmentService, offerService } from "../../../services/api";
 import { Etablissement, Offre } from "../../../types";
 import EstablishmentDetails from "../../establishment/EstablishmentDetails";
 import { CreateEstablishmentSheet } from "./CreateEstablishmentSheet";
 import { formatDureeJours, joursEnMinutes, minutesEnJoursSaisie } from "../../../utils/offreDuree";
 
+import { translate } from "../../../i18n";
 // LinearGradient with safe fallback
 let LinearGradient: any;
 try { LinearGradient = require("expo-linear-gradient").LinearGradient; } catch { LinearGradient = ({ children, style }: any) => <View style={style}>{children}</View>; }
@@ -35,6 +36,7 @@ interface AdminSchoolsBodyProps {
 
 const AdminSchoolsBody = ({ initialSegment = "etablissements", autoCreate }: AdminSchoolsBodyProps) => {
   const colors = useThemeColors();
+  const themeGradients = useThemeGradients();
   const styles = useMemo(() => createStyles(colors), [colors]);
   const [segment, setSegment] = useState<Segment>(initialSegment);
   const [establishments, setEstablishments] = useState<Etablissement[]>([]);
@@ -65,14 +67,14 @@ const AdminSchoolsBody = ({ initialSegment = "etablissements", autoCreate }: Adm
   return (
     <View style={styles.container}>
       {/* Gradient Header */}
-      <LinearGradient colors={[colors.heroStart, colors.heroMid]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.pageHeader}>
+      <LinearGradient colors={themeGradients.hero} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.pageHeader}>
         <View style={styles.headerLeft}>
           <Text style={styles.pageTitle}>Écoles & Config</Text>
           <Text style={styles.pageSubtitle}>
             {segment === "etablissements" ? `${establishments.length} établissements` : `${offres.length} offres`}
           </Text>
         </View>
-        <TouchableOpacity onPress={() => setShowCreate(true)} style={styles.addFab}>
+        <TouchableOpacity hitSlop={10} accessibilityRole="button" accessibilityLabel={translate('a11y.add')} onPress={() => setShowCreate(true)} style={styles.addFab}>
           <FontAwesome5 name="plus" size={16} color={colors.white} />
         </TouchableOpacity>
       </LinearGradient>
@@ -103,7 +105,7 @@ const AdminSchoolsBody = ({ initialSegment = "etablissements", autoCreate }: Adm
         <View style={styles.searchWrap}>
           <View style={styles.searchRow}>
             <FontAwesome5 name="search" size={13} color={colors.textMuted} />
-            <Input placeholder="Rechercher un établissement..." value={searchTerm} onChangeText={setSearchTerm} style={styles.searchInput} />
+            <Input placeholder="Rechercher un établissement..." value={searchTerm} onChangeText={setSearchTerm} containerStyle={{ flex: 1, marginBottom: 0 }} style={styles.searchInput} />
           </View>
         </View>
       )}
@@ -164,7 +166,7 @@ const AdminSchoolsBody = ({ initialSegment = "etablissements", autoCreate }: Adm
                     <View style={styles.estActions}>
                       <ActionChip icon="eye" label="Voir" color={colors.primary} onPress={() => setManagedEstId(e.id)} />
                       <ActionChip icon="edit" label="Modifier" color={colors.success} onPress={() => setEditingEstablishment(e)} />
-                      <ActionChip icon="trash" label="Supprimer" color={colors.danger} onPress={() =>
+                      <ActionChip icon="trash-alt" label="Supprimer" color={colors.danger} onPress={() =>
                         Alert.alert("Supprimer", `Supprimer "${e.nom}" ?`, [
                           { text: "Annuler", style: "cancel" },
                           { text: "Supprimer", style: "destructive", onPress: async () => {
@@ -187,11 +189,11 @@ const AdminSchoolsBody = ({ initialSegment = "etablissements", autoCreate }: Adm
             const reduction = calculerReduction(o);
             return (
               <View key={o.id} style={styles.offreCard}>
-                <LinearGradient colors={isEtab ? ["#6366F1", "#4338CA"] : ["#10B981", "#059669"]} style={styles.offreAccent} />
+                <LinearGradient colors={isEtab ? ["#6366F1", "#4338CA"] : ["#059669", "#047857"]} style={styles.offreAccent} />
                 <View style={styles.offreBody}>
                   {/* Header */}
                   <View style={styles.offreHeader}>
-                    <LinearGradient colors={isEtab ? ["#6366F1", "#4338CA"] : ["#10B981", "#059669"]} style={styles.offreIcon}>
+                    <LinearGradient colors={isEtab ? ["#6366F1", "#4338CA"] : ["#059669", "#047857"]} style={styles.offreIcon}>
                       <FontAwesome5 name={isEtab ? "school" : "chalkboard"} size={13} color={colors.white} />
                     </LinearGradient>
                     <View style={styles.offreNameWrap}>
@@ -487,7 +489,7 @@ const createStyles = (colors: ReturnType<typeof useThemeColors>) => StyleSheet.c
   // Search
   searchWrap: { paddingHorizontal: 16, marginBottom: 8 },
   searchRow: { flexDirection: "row", alignItems: "center", backgroundColor: colors.surface, borderRadius: radius.lg, borderWidth: 1, borderColor: colors.border, paddingLeft: 12, gap: 8, ...shadow.sm },
-  searchInput: { flex: 1, borderWidth: 0, shadowOpacity: 0, backgroundColor: "transparent" },
+  searchInput: { borderWidth: 0, shadowOpacity: 0, backgroundColor: "transparent", paddingVertical: 10 },
   list: { flex: 1, paddingHorizontal: 16 },
   errorBox: { backgroundColor: colors.dangerLight, borderRadius: radius.md, padding: spacing.md, marginBottom: spacing.md },
   errorText: { color: colors.danger, fontSize: 13 },
@@ -523,7 +525,7 @@ const createStyles = (colors: ReturnType<typeof useThemeColors>) => StyleSheet.c
   pricingDuration: { fontSize: 10, color: colors.textMuted },
   pricingDivider: { width: 1, height: 36, backgroundColor: colors.border },
   reductionBadge: { backgroundColor: colors.successLight, borderRadius: radius.full, paddingHorizontal: 8, paddingVertical: 4, marginLeft: 8 },
-  reductionText: { fontSize: 11, fontWeight: "800", color: colors.successDark },
+  reductionText: { fontSize: 11, fontWeight: "800", color: colors.successText },
   quotaRow: { flexDirection: "row", alignItems: "center", gap: 6, marginBottom: 10 },
   quotaText: { fontSize: 12, color: colors.text, fontWeight: "600" },
   // Sheet internals
@@ -538,7 +540,7 @@ const createStyles = (colors: ReturnType<typeof useThemeColors>) => StyleSheet.c
   presetChipText: { fontSize: 11, fontWeight: "700", color: colors.primary },
   offreHint: { ...typography.caption, color: colors.textMuted, marginBottom: spacing.sm },
   reductionBox: { flexDirection: "row", alignItems: "center", gap: 8, backgroundColor: colors.successLight, borderRadius: radius.md, padding: spacing.md, marginTop: spacing.sm, marginBottom: spacing.sm },
-  reductionBoxText: { fontSize: 13, fontWeight: "700", color: colors.successDark },
+  reductionBoxText: { fontSize: 13, fontWeight: "700", color: colors.successText },
 });
 
 export default AdminSchoolsBody;

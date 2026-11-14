@@ -4,7 +4,7 @@ import { FontAwesome5 } from "@expo/vector-icons";
 import { useFocusEffect } from "@react-navigation/native";
 import { Avatar, Badge, EmptyState, LoadingSpinner } from "../../components/ui";
 import type { BadgeTone } from "../../components/ui/Badge";
-import { radius, spacing, typography, useThemeColors } from "../../styles/theme";
+import { radius, spacing, typography, useThemeColors, shadow } from "../../styles/theme";
 import { parentLinkService, parentService } from "../../services/api";
 import { isLinkedChild, type ChildClassStatus, type ChildStatus } from "../../services/api/parentService";
 import { useUser } from "../../context/UserContext";
@@ -151,7 +151,7 @@ const ParentChildrenBody = () => {
     <View style={styles.container}>
       <View style={styles.header}>
         <Text style={styles.title}>{t("header.myChildren")}</Text>
-        <TouchableOpacity
+        <TouchableOpacity hitSlop={10}
           style={styles.addButton}
           onPress={() => setShowAdd(true)}
           accessibilityRole="button"
@@ -225,12 +225,12 @@ const ParentChildrenBody = () => {
                   </View>
                   {/* An adult child's follow link can only be removed by his professor or the administration. */}
                   {linked && !adult ? (
-                    <TouchableOpacity
+                    <TouchableOpacity hitSlop={10}
                       style={styles.removeButton}
                       onPress={() => handleRemove(child.id, name)}
                       accessibilityLabel={t("parentChildren.remove.title")}
                     >
-                      <FontAwesome5 name="trash" size={14} color={colors.danger} />
+                      <FontAwesome5 name="trash-alt" size={14} color={colors.danger} />
                     </TouchableOpacity>
                   ) : null}
                 </TouchableOpacity>
@@ -319,7 +319,7 @@ const createStyles = (colors: ReturnType<typeof useThemeColors>) =>
       marginTop: 16,
       marginBottom: spacing.sm,
     },
-    title: { ...typography.h1, color: colors.text },
+    title: { ...typography.pageTitle, color: colors.text },
     addButton: { width: 36, height: 36, borderRadius: 18, backgroundColor: colors.primary, alignItems: "center", justifyContent: "center" },
     list: { flex: 1, paddingHorizontal: 16 },
     intro: { ...typography.caption, color: colors.textMuted, marginBottom: spacing.md, lineHeight: 18 },
@@ -340,6 +340,7 @@ const createStyles = (colors: ReturnType<typeof useThemeColors>) =>
       marginBottom: spacing.md,
       borderWidth: 1,
       borderColor: colors.border,
+      ...shadow.card,
     },
     childCardActive: { borderColor: colors.primary },
     childHead: { flexDirection: "row", alignItems: "center" },
