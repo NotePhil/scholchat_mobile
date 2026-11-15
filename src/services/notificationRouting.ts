@@ -99,8 +99,8 @@ export const getNotificationTarget = (
 
   switch (type) {
     case 'PARENT_LINK_REQUEST':
-      // Per-class follow request: the class managers decide in that class's "Demandes" tab.
-      return id && isClassEntity(entity) ? { kind: 'class', classId: id, tab: 'access-requests' } : null;
+      // Per-class follow request: the class managers decide in that class's "Suivi parental" tab.
+      return id && isClassEntity(entity) ? { kind: 'class', classId: id, tab: 'parent-follow' } : null;
     case 'PARENT_LINK_ACCEPTED':
     case 'PARENT_LINK_REJECTED':
     case 'PARENT_LINK_REMOVED':

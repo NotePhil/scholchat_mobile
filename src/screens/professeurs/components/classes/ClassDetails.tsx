@@ -28,7 +28,7 @@ import {
   publicationRightsService,
   studentService,
 } from "../../../../services/api";
-import { BottomSheet, Skeleton } from "../../../../components/ui";
+import { BottomSheet, Skeleton, EmptyState } from "../../../../components/ui";
 import { useThemeColors, gradients, shadow } from "../../../../styles/theme";
 import { useThemeStore } from "../../../../store/useThemeStore";
 import { useAuthStore } from "../../../../store/useAuthStore";
@@ -101,7 +101,7 @@ interface ClassDetailsProps {
 type AnyUser = { id: string; [key: string]: any };
 type UserCategory = "professeurs" | "eleves" | "parents" | "utilisateurs";
 type ListType = UserCategory | "access-requests";
-type TabKey = "overview" | ListType | "courses" | "exercises" | "statistics" | "events";
+type TabKey = "overview" | ListType | "parent-follow" | "courses" | "exercises" | "statistics" | "events";
 
 interface UsersState {
   professeurs: AnyUser[];
@@ -251,7 +251,7 @@ const LIST_LOADING = {
 } as const satisfies Record<ListType, TranslationKey>;
 
 const normalizeTab = (tab: string, adminMode: boolean): TabKey => {
-  const known: TabKey[] = ["overview", "professeurs", "eleves", "parents", "utilisateurs", "access-requests", "courses", "exercises", "statistics", "events"];
+  const known: TabKey[] = ["overview", "professeurs", "eleves", "parents", "utilisateurs", "access-requests", "parent-follow", "courses", "exercises", "statistics", "events"];
   if (!known.includes(tab as TabKey)) return "overview"; // "info"/"history" (legacy keys) → Aperçu
   if (adminMode && (tab === "courses" || tab === "exercises" || tab === "statistics")) return "overview";
   return tab as TabKey;
@@ -660,7 +660,7 @@ const ClassDetails = ({
   }, [classId]);
   const canManageRef = useRef(false);
   const rawTab = normalizeTab(activeDetailTab, isAdmin);
-  const activeTab: TabKey = rawTab === "access-requests" && !perms.canManage ? "overview" : rawTab;
+  const activeTab: TabKey = (rawTab === "access-requests" || rawTab === "parent-follow") && !perms.canManage ? "overview" : rawTab;
 
   // ── Data ──
   const [classDetails, setClassDetails] = useState<AnyUser | null>(null);
@@ -1166,7 +1166,7 @@ const ClassDetails = ({
   // ── Actions ──
 
   const handleTabChange = (key: TabKey) => {
-    if (key === "access-requests" && !isModerator) return;
+    if ((key === "access-requests" || key === "parent-follow") && !isModerator) return;
     setActiveDetailTab(key);
     setPage(1);
     setStatusFilter("all");
@@ -1854,7 +1854,7 @@ const ClassDetails = ({
   const sectionOf = (key: TabKey): SectionKey | null =>
     key === "overview"
       ? null
-      : key === "access-requests"
+      : key === "access-requests" || key === "parent-follow"
         ? "requests"
         : key === "courses" || key === "exercises" || key === "events"
           ? key
@@ -1872,7 +1872,11 @@ const ClassDetails = ({
     { key: "parents", label: tabLabel("Parents", "parents", users.parents.length), icon: "user-friends" },
     { key: "utilisateurs", label: tabLabel("Utilisateurs", "utilisateurs", users.utilisateurs.length), icon: "user" },
     ...(isModerator
-      ? ([{ key: "access-requests", label: tabLabel("Demandes", "access-requests", users.accessRequests.length + followReqCount), icon: "clock" }] as {
+      ? ([
+          { key: "access-requests", label: tabLabel("Demandes", "access-requests", users.accessRequests.length), icon: "clock" },
+          // Parents asking to follow an adult student: their own tab, apart from the access requests.
+          { key: "parent-follow", label: tabLabel("Suivi parental", "parent-follow", followReqCount), icon: "user-friends" },
+        ] as {
           key: TabKey;
           label: string;
           icon: string;
@@ -2473,6 +2477,8 @@ const ClassDetails = ({
       case "utilisateurs":
         return renderUserList(activeTab);
       case "access-requests":
+        return renderUserList("access-requests");
+      case "parent-follow":
         return (
           <>
             <ParentFollowSection
@@ -2482,7 +2488,13 @@ const ClassDetails = ({
               onCount={setFollowReqCount}
               onSuccess={showSuccess}
             />
-            {renderUserList("access-requests")}
+            {followReqCount === 0 ? (
+              <EmptyState
+                icon="user-friends"
+                title="Aucune demande de suivi"
+                message="Aucun parent ne demande à suivre un élève majeur de cette classe pour le moment."
+              />
+            ) : null}
           </>
         );
       case "eleves":
