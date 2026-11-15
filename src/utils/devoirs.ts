@@ -214,6 +214,27 @@ export const expectedAnswerText = (q: Question): string | null => {
   return q.reponse?.trim() ? q.reponse : null;
 };
 
+/** Separator of an ordering (CLASSEMENT) answer: the item texts in the learner's order (same format on web). */
+export const ORDER_SEPARATOR = ' → ';
+
+export const parseOrderAnswer = (value?: string | null): string[] =>
+  value ? value.split(ORDER_SEPARATOR).map((x) => x.trim()).filter(Boolean) : [];
+
+/**
+ * Starting order shown to the learner for an ordering question: the items shuffled, never in the
+ * correct order when there are at least two (the stored choices ARE the correct order).
+ */
+export const initialOrderAnswer = (q: Question): string => {
+  const correct = sortedChoices(q).map((c) => c.texte).filter((x): x is string => !!x && !!x.trim());
+  const items = [...correct];
+  for (let i = items.length - 1; i > 0; i -= 1) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [items[i], items[j]] = [items[j], items[i]];
+  }
+  if (items.length > 1 && items.every((x, i) => x === correct[i])) items.push(items.shift() as string);
+  return items.join(ORDER_SEPARATOR);
+};
+
 /** "14", "14.5" — no trailing zeros. */
 export const fmtPoints = (n: number) => (Number.isInteger(n) ? String(n) : String(Math.round(n * 100) / 100));
 

@@ -15,6 +15,16 @@ import { useMountedRef } from "../../hooks/useMountedRef";
 import { useT, translate } from "../../i18n";
 import { getClassActionTexts, useClassActionConfirm } from "../../hooks/useClassActionConfirm";
 
+/** Readable label of a class state (the raw enum must not reach the screen). */
+const STATUS_LABEL: Record<string, string> = {
+  ACTIF: "Actif",
+  ACTIVE: "Actif",
+  INACTIF: "Inactif",
+  INACTIVE: "Inactif",
+  EN_ATTENTE: "En attente",
+  EN_ATTENTE_APPROBATION: "En attente",
+  PENDING: "En attente",
+};
 const STATUS_TONE: Record<string, "success" | "warning" | "danger" | "neutral"> = {
   ACTIF: "success",
   INACTIF: "neutral",
@@ -200,7 +210,7 @@ const EstablishmentClassesBody = ({ autoCreate }: EstablishmentClassesBodyProps)
               <TouchableOpacity key={cls.id} style={styles.card} activeOpacity={0.7} onPress={() => handleManage(cls)}>
                 <View style={styles.cardHeader}>
                   <Text style={styles.cardTitle}>{cls.nom ?? "Classe sans nom"}</Text>
-                  <Badge label={etat} tone={STATUS_TONE[etat] ?? "neutral"} />
+                  <Badge label={STATUS_LABEL[etat.toUpperCase()] ?? etat} tone={STATUS_TONE[etat] ?? "neutral"} />
                 </View>
                 {cls.niveau ? <Text style={styles.cardMeta}>Niveau: {cls.niveau}</Text> : null}
                 <View style={styles.cardActions}>

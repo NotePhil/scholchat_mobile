@@ -5,10 +5,12 @@ import { FontAwesome5 } from "@expo/vector-icons";
 import { Badge } from "../../components/ui";
 import { radius, spacing, typography, useThemeColors, shadow } from "../../styles/theme";
 import { useT } from "../../i18n";
-import { formatDate } from "../../utils/dates";
+import { formatDateTime } from "../../utils/dates";
 import { DEVOIR_STATUS_KEY, DevoirItem, ExerciseAttemptParams, ExerciseResultParams } from "../../utils/devoirs";
 
-const fmtDate = (d?: string) => formatDate(d, { day: "2-digit", month: "short", year: "numeric" }, "—");
+// Date AND time: a deadline "02 nov." alone does not say until when the work can be handed in.
+const fmtDate = (d?: string) =>
+  formatDateTime(d, { day: "2-digit", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" }, "—");
 
 /**
  * Opens the attempt page (ExerciseAttempt) or the read-only copy (ExerciseResult)
@@ -84,7 +86,7 @@ const DevoirCard = ({ item: d, readOnly = false, learnerName, onAttempt, onResul
     <TouchableOpacity
       style={[styles.card, { borderColor: c.border }]}
       activeOpacity={0.8}
-      disabled={!d.isSubmitted && readOnly}
+      disabled={!d.isSubmitted && (readOnly || d.overdue)}
       onPress={() => (d.isSubmitted ? onResult(d) : onAttempt(d))}
     >
       <View style={[styles.cardBar, { backgroundColor: c.bar }]} />
@@ -152,8 +154,11 @@ const DevoirCard = ({ item: d, readOnly = false, learnerName, onAttempt, onResul
 
       <View style={styles.footer}>
         <Text style={styles.small}>{questionCount > 0 ? t("devoirs.questionCount", { count: questionCount }) : ""}</Text>
-        {!d.isSubmitted && !readOnly ? (
-          <TouchableOpacity style={[styles.action, { backgroundColor: d.overdue ? colors.danger : colors.primary }]} onPress={() => onAttempt(d)}>
+        {!d.isSubmitted && d.overdue ? (
+          // Deadline passed: the work can no longer be started or handed in (the server refuses it too).
+          <Text style={[styles.small, { fontStyle: "italic", color: colors.danger }]}>{t("devoirs.deadlinePassed")}</Text>
+        ) : !d.isSubmitted && !readOnly ? (
+          <TouchableOpacity style={[styles.action, { backgroundColor: colors.primary }]} onPress={() => onAttempt(d)}>
             <FontAwesome5 name="play-circle" size={12} color="#FFFFFF" />
             <Text style={styles.actionText}>
               {learnerName ? t("devoirs.submitForChild", { name: learnerName }) : isDevoir ? t("devoirs.submit") : t("learning.do")}

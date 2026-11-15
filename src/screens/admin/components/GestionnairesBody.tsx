@@ -4,6 +4,7 @@ import { FontAwesome5 } from "@expo/vector-icons";
 import { Badge, BottomSheet, Button, EmptyState, Input, LoadingSpinner } from "../../../components/ui";
 import { colors, radius, shadow, spacing, typography, useThemeColors } from "../../../styles/theme";
 import { gestionnaireService } from "../../../services/api";
+import type { ExistingAccount } from "../../../services/api/gestionnaireService";
 import { Gestionnaire } from "../../../types";
 
 import { translate } from "../../../i18n";
@@ -219,36 +220,132 @@ const CreateGestionnaireSheet = ({ visible, onClose, onCreated }: CreateGestionn
   const [telephone, setTelephone] = useState(""); const [adresse, setAdresse] = useState(""); const [password, setPassword] = useState("");
   const [loading, setLoading] = useState(false); const [error, setError] = useState("");
 
-  const reset = () => { setNom(""); setPrenom(""); setEmail(""); setTelephone(""); setAdresse(""); setPassword(""); setError(""); };
+  // E-mail first: when an account already uses it, the admin confirms it is the right person
+  // (read-only details) instead of a silent creation / role addition.
+  const [checkedEmail, setCheckedEmail] = useState("");
+  const [existing, setExisting] = useState<ExistingAccount | null>(null);
+  const [checking, setChecking] = useState(false);
+
+  const reset = () => {
+    setNom(""); setPrenom(""); setEmail(""); setTelephone(""); setAdresse(""); setPassword(""); setError("");
+    setCheckedEmail(""); setExisting(null);
+  };
+
+  const emailKey = email.trim().toLowerCase();
+  const emailChecked = !!emailKey && checkedEmail === emailKey;
+  const found = emailChecked && existing?.existe ? existing : null;
+
+  const checkEmail = async () => {
+    if (!emailKey || checking || emailChecked) return;
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(emailKey)) { setError("Adresse e-mail invalide"); return; }
+    setChecking(true); setError("");
+    const account = await gestionnaireService.findByEmail(emailKey);
+    setExisting(account);
+    setCheckedEmail(emailKey);
+    setChecking(false);
+  };
 
   const handleCreate = async () => {
-    if (!nom || !prenom || !email || !password) { setError("Nom, prenom, email et mot de passe sont obligatoires"); return; }
+    if (found) {
+      setLoading(true); setError("");
+      try {
+        await gestionnaireService.create(
+          { nom: found.nom ?? "", prenom: found.prenom ?? "", email: found.email ?? emailKey, telephone: found.telephone ?? "", adresse: found.adresse ?? "" },
+          "",
+          true
+        );
+        Alert.alert("Succès", `Le rôle gestionnaire a été attribué à ${found.prenom ?? ""} ${found.nom ?? ""}.`);
+        reset(); onCreated(); onClose();
+      } catch (err) { setError(err instanceof Error ? err.message : "Erreur lors de la création"); }
+      finally { setLoading(false); }
+      return;
+    }
+    if (!nom || !prenom || !email || !password) { setError("Nom, prénom, e-mail et mot de passe sont obligatoires"); return; }
     setLoading(true); setError("");
     try {
       await gestionnaireService.create({ nom, prenom, email, telephone, adresse }, password);
-      Alert.alert("Succès", `Gestionnaire ${prenom} ${nom} cree avec succes`);
+      Alert.alert("Succès", `Gestionnaire ${prenom} ${nom} créé avec succès`);
       reset(); onCreated(); onClose();
-    } catch (err) { setError(err instanceof Error ? err.message : "Erreur lors de la creation"); }
+    } catch (err) { setError(err instanceof Error ? err.message : "Erreur lors de la création"); }
     finally { setLoading(false); }
   };
 
   return (
-    <BottomSheet visible={visible} onClose={onClose} title="Creer un Gestionnaire">
+    <BottomSheet visible={visible} onClose={onClose} title="Créer un Gestionnaire">
       <ScrollView contentContainerStyle={styles.sheetContent} keyboardShouldPersistTaps="handled">
         {error ? <View style={styles.sheetErrorBox}><FontAwesome5 name="exclamation-circle" size={13} color={colors.danger} /><Text style={styles.sheetError}>{error}</Text></View> : null}
-        <Input label="Prenom *" placeholder="Prenom" value={prenom} onChangeText={setPrenom} />
-        <Input label="Nom *" placeholder="Nom" value={nom} onChangeText={setNom} />
-        <Input label="Email *" placeholder="email@exemple.com" value={email} onChangeText={setEmail} keyboardType="email-address" autoCapitalize="none" />
-        <Input label="Mot de passe *" placeholder="Mot de passe" value={password} onChangeText={setPassword} secureTextEntry />
-        <Input label="Telephone" placeholder="6XXXXXXXX" value={telephone} onChangeText={setTelephone} keyboardType="phone-pad" />
-        <Input label="Adresse" placeholder="Adresse" value={adresse} onChangeText={setAdresse} />
-        <Button label="Creer" onPress={handleCreate} loading={loading} fullWidth style={{ marginTop: spacing.md, marginBottom: spacing.lg }} />
+        <Input
+          label="E-mail *"
+          placeholder="email@exemple.com"
+          value={email}
+          onChangeText={setEmail}
+          onBlur={checkEmail}
+          keyboardType="email-address"
+          autoCapitalize="none"
+          autoCorrect={false}
+        />
+        {!emailChecked ? (
+          <Button
+            label={checking ? "Vérification..." : "Vérifier l'e-mail"}
+            onPress={checkEmail}
+            loading={checking}
+            disabled={!emailKey}
+            variant="secondary"
+            fullWidth
+            style={{ marginBottom: spacing.md }}
+          />
+        ) : null}
+
+        {found ? (
+          <View style={styles.existingBox}>
+            <View style={styles.existingHead}>
+              <FontAwesome5 name="user-check" size={13} color={colors.warningText} />
+              <Text style={styles.existingTitle}>Un compte existe déjà avec cet e-mail</Text>
+            </View>
+            <Text style={styles.existingText}>
+              {found.dejaGestionnaire
+                ? "Cette personne est déjà gestionnaire."
+                : "Vérifiez qu'il s'agit bien de la bonne personne avant de lui attribuer le rôle gestionnaire."}
+            </Text>
+            <Input label="Prénom" value={found.prenom ?? ""} editable={false} />
+            <Input label="Nom" value={found.nom ?? ""} editable={false} />
+            <Input label="Téléphone" value={found.telephone ?? "—"} editable={false} />
+            <Input label="Adresse" value={found.adresse ?? "—"} editable={false} />
+            {found.roles && found.roles.length > 0 ? (
+              <Text style={styles.existingText}>Profils actuels : {found.roles.join(", ")}</Text>
+            ) : null}
+            <Button
+              label="Confirmer et attribuer le rôle"
+              onPress={handleCreate}
+              loading={loading}
+              disabled={!!found.dejaGestionnaire}
+              fullWidth
+              style={{ marginTop: spacing.sm }}
+            />
+          </View>
+        ) : emailChecked ? (
+          <>
+            <Input label="Prénom *" placeholder="Prénom" value={prenom} onChangeText={setPrenom} />
+            <Input label="Nom *" placeholder="Nom" value={nom} onChangeText={setNom} />
+            <Input label="Mot de passe *" placeholder="Mot de passe" value={password} onChangeText={setPassword} secureTextEntry />
+            <Input label="Téléphone" placeholder="6XXXXXXXX" value={telephone} onChangeText={setTelephone} keyboardType="phone-pad" />
+            <Input label="Adresse" placeholder="Adresse" value={adresse} onChangeText={setAdresse} />
+            <Button label="Créer" onPress={handleCreate} loading={loading} fullWidth style={{ marginTop: spacing.md, marginBottom: spacing.lg }} />
+          </>
+        ) : (
+          <Text style={styles.existingHint}>Saisissez d'abord l'e-mail : nous vérifions si un compte existe déjà.</Text>
+        )}
       </ScrollView>
     </BottomSheet>
   );
 };
 
 const createStyles = (colors: ReturnType<typeof useThemeColors>) => StyleSheet.create({
+  existingBox: { borderWidth: 1, borderColor: colors.warning, backgroundColor: colors.warningLight, borderRadius: radius.md, padding: spacing.md, marginBottom: spacing.lg },
+  existingHead: { flexDirection: "row", alignItems: "center", gap: 8, marginBottom: 4 },
+  existingTitle: { ...typography.bodyBold, color: colors.warningText, flex: 1 },
+  existingText: { ...typography.caption, color: colors.text, marginBottom: spacing.sm, lineHeight: 17 },
+  existingHint: { ...typography.caption, color: colors.textMuted, marginBottom: spacing.lg },
   container: { flex: 1, backgroundColor: colors.background },
   // Header
   pageHeader: {

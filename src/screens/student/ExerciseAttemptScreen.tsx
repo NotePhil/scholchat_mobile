@@ -21,7 +21,15 @@ import { Question } from "../../types";
 import { useUser } from "../../context/UserContext";
 import { useT } from "../../i18n";
 import { useKeyboardAwareScroll } from "../../hooks/useKeyboardAwareScroll";
-import { ExerciseAttemptParams, QUESTION_TYPE_KEY, questionMedias, sortedChoices } from "../../utils/devoirs";
+import {
+  ExerciseAttemptParams,
+  ORDER_SEPARATOR,
+  QUESTION_TYPE_KEY,
+  initialOrderAnswer,
+  parseOrderAnswer,
+  questionMedias,
+  sortedChoices,
+} from "../../utils/devoirs";
 import QuestionMediaList from "../shared/QuestionMediaList";
 
 type Colors = ReturnType<typeof useThemeColors>;
@@ -68,7 +76,15 @@ const ExerciseAttemptScreen = () => {
         let exerciseId = params.exerciseId;
         if (!exerciseId) exerciseId = (await exerciseProgrammerService.getById(exerciseProgrammerId)).exerciseId;
         const qs = exerciseId ? await questionService.getByExercise(exerciseId) : [];
-        if (!cancelled) setQuestions(qs ?? []);
+        if (!cancelled) {
+          setQuestions(qs ?? []);
+          // Ordering questions start with their items shuffled; that order is already an answer.
+          const initial: Record<string, string> = {};
+          (qs ?? []).forEach((q) => {
+            if (q.typeQuestion === "CLASSEMENT") initial[q.id] = initialOrderAnswer(q);
+          });
+          setAnswers((prev) => ({ ...initial, ...prev }));
+        }
       } catch {
         if (!cancelled) setError(t("devoirs.attempt.loadFailed"));
       } finally {
@@ -156,8 +172,9 @@ const ExerciseAttemptScreen = () => {
       allowLeaveRef.current = true;
       Alert.alert(t("devoirs.attempt.submittedTitle"), t("devoirs.attempt.submittedMessage"));
       navigation.goBack();
-    } catch {
-      setError(t("devoirs.attempt.submitFailed"));
+    } catch (e) {
+      // The server's reason when it has one (e.g. the deadline has passed).
+      setError(e instanceof Error && e.message ? e.message : t("devoirs.attempt.submitFailed"));
     } finally {
       setSubmitting(false);
     }
@@ -391,6 +408,49 @@ const AnswerInput = ({ question, value, onChange, onFocus, styles, colors }: Ans
     );
   }
 
+  if (type === "CLASSEMENT") {
+    const items = parseOrderAnswer(value);
+    const move = (from: number, to: number) => {
+      if (to < 0 || to >= items.length) return;
+      const next = [...items];
+      [next[from], next[to]] = [next[to], next[from]];
+      onChange(next.join(ORDER_SEPARATOR));
+    };
+    return (
+      <View style={styles.options}>
+        <Text style={styles.orderHint}>{t("devoirs.attempt.orderHint")}</Text>
+        {items.map((item, i) => (
+          <View key={`${item}-${i}`} style={styles.orderRow}>
+            <View style={styles.orderIndex}>
+              <Text style={styles.orderIndexText}>{i + 1}</Text>
+            </View>
+            <Text style={styles.optionText}>{item}</Text>
+            <TouchableOpacity
+              style={[styles.orderBtn, i === 0 && styles.orderBtnDisabled]}
+              onPress={() => move(i, i - 1)}
+              disabled={i === 0}
+              hitSlop={6}
+              accessibilityRole="button"
+              accessibilityLabel={t("a11y.moveUp")}
+            >
+              <FontAwesome5 name="arrow-up" size={13} color={colors.primary} />
+            </TouchableOpacity>
+            <TouchableOpacity
+              style={[styles.orderBtn, i === items.length - 1 && styles.orderBtnDisabled]}
+              onPress={() => move(i, i + 1)}
+              disabled={i === items.length - 1}
+              hitSlop={6}
+              accessibilityRole="button"
+              accessibilityLabel={t("a11y.moveDown")}
+            >
+              <FontAwesome5 name="arrow-down" size={13} color={colors.primary} />
+            </TouchableOpacity>
+          </View>
+        ))}
+      </View>
+    );
+  }
+
   const multiline = type !== "REPONSE_COURTE" && type !== "TROU";
   const placeholder =
     type === "TROU" ? t("devoirs.attempt.gapPlaceholder") : multiline ? t("devoirs.attempt.longPlaceholder") : t("devoirs.attempt.shortPlaceholder");
@@ -486,6 +546,37 @@ const createStyles = (colors: Colors) =>
     },
     optionSelected: { borderColor: colors.primary, backgroundColor: colors.surfaceElevated },
     optionText: { ...typography.body, color: colors.text, flex: 1 },
+    orderHint: { ...typography.caption, color: colors.textMuted },
+    orderRow: {
+      flexDirection: "row",
+      alignItems: "center",
+      gap: spacing.sm,
+      borderWidth: 1,
+      borderColor: colors.border,
+      borderRadius: radius.md,
+      backgroundColor: colors.surface,
+      paddingVertical: spacing.sm,
+      paddingHorizontal: spacing.md,
+    },
+    orderIndex: {
+      width: 26,
+      height: 26,
+      borderRadius: 13,
+      alignItems: "center",
+      justifyContent: "center",
+      backgroundColor: colors.primaryLight,
+    },
+    orderIndexText: { fontSize: 12, fontWeight: "800", color: colors.primaryText },
+    orderBtn: {
+      width: 36,
+      height: 36,
+      borderRadius: 10,
+      alignItems: "center",
+      justifyContent: "center",
+      borderWidth: 1,
+      borderColor: colors.border,
+    },
+    orderBtnDisabled: { opacity: 0.35 },
     tfRow: { flexDirection: "row", gap: spacing.sm },
     tfOption: {
       flex: 1,

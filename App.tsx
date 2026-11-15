@@ -6,7 +6,7 @@ import RootNavigator from './src/navigation/RootNavigator';
 import { UserProvider } from './src/context/UserContext';
 import SessionExpiredModal from './src/components/modals/SessionExpiredModal';
 import KeyboardInsetView from './src/components/common/KeyboardInsetView';
-import { useStatusBarStyle } from './src/styles/theme';
+import { useStatusBarStyle, useThemeColors } from './src/styles/theme';
 
 /**
  * Lets the phone go to sleep while the app is open. Expo's dev tools keep the screen awake in
@@ -33,9 +33,12 @@ const useAllowDeviceSleep = () => {
 const App = () => {
   useAllowDeviceSleep();
   const statusBarStyle = useStatusBarStyle();
+  // The app draws edge to edge: this is what shows behind the system navigation bar, so it must
+  // follow the theme (it stayed white in dark mode on phones with a translucent bar).
+  const themeColors = useThemeColors();
   return (
     <UserProvider>
-      <SafeAreaProvider>
+      <SafeAreaProvider style={{ backgroundColor: themeColors.surface }}>
         <StatusBar barStyle={statusBarStyle} />
         <KeyboardInsetView>
           <RootNavigator />

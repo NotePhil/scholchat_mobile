@@ -1165,7 +1165,7 @@ export const CoursProgrammerScreen = ({
           <FontAwesome5 name="search" size={13} color={muted} />
           <TextInput
             style={styles.searchInput}
-            placeholder="Rechercher par cours, lieu, classe..."
+            placeholder="Rechercher..."
             placeholderTextColor="#94A3B8"
             value={searchTerm}
             onChangeText={setSearchTerm}
