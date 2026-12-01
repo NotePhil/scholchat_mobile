@@ -5,41 +5,31 @@ import { useThemeStore } from "../../../../store/useThemeStore";
 import { ClassEntity } from "../../../../types";
 
 import { shadow } from "../../../../styles/theme";
-export type AccessRequestRole = "eleve" | "parent";
+import ActiveProfileNotice from "../../../../components/common/ActiveProfileNotice";
+import { useT } from "../../../../i18n";
 
 interface AccessRequestModalProps {
   visible: boolean;
   /** Class resolved from GET /classes/by-code/{token}. */
   foundClass: ClassEntity | null;
-  requestRole: AccessRequestRole;
-  setRequestRole: (role: AccessRequestRole) => void;
   submitting: boolean;
+  /** Server refusal of the request (profile not validated, already a member…), shown inside the dialog. */
+  error?: string;
   onCancel: () => void;
   onSubmit: () => void;
 }
 
-const ROLE_OPTIONS: { value: AccessRequestRole; label: string; icon: string }[] = [
-  { value: "eleve", label: "Élève", icon: "user-graduate" },
-  { value: "parent", label: "Parent", icon: "user-friends" },
-];
-
 /**
- * "Demande d'Accès" dialog — port of the Access Request Modal in
- * scholchat_front's ClassesContent.jsx: shows the class found for the typed
- * token (name, professeur, établissement), a "Demande en tant que" choice and
- * Annuler / Envoyer la Demande.
+ * "Demande d'Accès" dialog: shows the class found for the typed token (name, professeur,
+ * établissement) and Annuler / Envoyer la Demande. The request always follows the ACTIVE profile
+ * shown in the header (POST /acceder/demandes `profil`): there is no "Demande en tant que" choice —
+ * from the Professeur profile the account joins as a professor (right to publish once approved),
+ * even when it is already a member of that class as a student or parent.
  */
-const AccessRequestModal = ({
-  visible,
-  foundClass,
-  requestRole,
-  setRequestRole,
-  submitting,
-  onCancel,
-  onSubmit,
-}: AccessRequestModalProps) => {
+const AccessRequestModal = ({ visible, foundClass, submitting, error, onCancel, onSubmit }: AccessRequestModalProps) => {
   const isDark = useThemeStore((s) => s.mode === "dark");
   const styles = useMemo(() => createStyles(isDark), [isDark]);
+  const { t } = useT();
   const profName = foundClass?.professeur
     ? `${foundClass.professeur.prenom || ""} ${foundClass.professeur.nom || ""}`.trim()
     : foundClass?.moderator
@@ -72,23 +62,13 @@ const AccessRequestModal = ({
               </View>
             ) : null}
 
-            <Text style={styles.label}>Demande en tant que</Text>
-            <View style={styles.segment}>
-              {ROLE_OPTIONS.map((opt) => {
-                const active = requestRole === opt.value;
-                return (
-                  <TouchableOpacity
-                    key={opt.value}
-                    style={[styles.segmentBtn, active && styles.segmentBtnActive]}
-                    onPress={() => setRequestRole(opt.value)}
-                    activeOpacity={0.85}
-                  >
-                    <FontAwesome5 name={opt.icon as any} size={13} color={active ? "#FFFFFF" : isDark ? "#CBD5E1" : "#374151"} />
-                    <Text style={[styles.segmentText, active && styles.segmentTextActive]}>{opt.label}</Text>
-                  </TouchableOpacity>
-                );
-              })}
-            </View>
+            <ActiveProfileNotice style={styles.profile} hint={t("accessProfile.professorHint")} />
+            {error ? (
+              <View style={styles.errorBox}>
+                <FontAwesome5 name="exclamation-circle" size={13} color="#EF4444" />
+                <Text style={styles.errorText}>{error}</Text>
+              </View>
+            ) : null}
           </View>
 
           <View style={styles.footer}>
@@ -134,22 +114,19 @@ const createStyles = (isDark: boolean) => {
     leadStrong: { fontWeight: "800", color: text },
     metaRow: { flexDirection: "row", alignItems: "center", gap: 6, marginTop: 6 },
     metaText: { fontSize: 13, color: sub, flex: 1 },
-    label: { fontSize: 14, fontWeight: "600", color: body, marginTop: 20, marginBottom: 6 },
-    segment: { flexDirection: "row", gap: 8 },
-    segmentBtn: {
-      flex: 1,
+    profile: { marginTop: 18 },
+    errorBox: {
       flexDirection: "row",
-      alignItems: "center",
-      justifyContent: "center",
-      gap: 6,
-      paddingVertical: 10,
-      borderRadius: 8,
+      alignItems: "flex-start",
+      gap: 8,
+      marginTop: 12,
+      padding: 10,
+      borderRadius: 10,
       borderWidth: 1,
-      borderColor: border,
+      backgroundColor: isDark ? "rgba(239,68,68,0.12)" : "#FEF2F2",
+      borderColor: isDark ? "rgba(239,68,68,0.35)" : "#FECACA",
     },
-    segmentBtnActive: { backgroundColor: "#2563EB", borderColor: "#2563EB" },
-    segmentText: { fontSize: 14, fontWeight: "600", color: body },
-    segmentTextActive: { color: "#FFFFFF" },
+    errorText: { flex: 1, fontSize: 13, lineHeight: 18, color: isDark ? "#FCA5A5" : "#B91C1C" },
     footer: { flexDirection: "row", justifyContent: "flex-end", gap: 8, marginTop: 24, flexWrap: "wrap" },
     cancelBtn: {
       paddingHorizontal: 16,

@@ -112,8 +112,16 @@ export interface AccessRequest {
   id: string;
   statut?: string;
   motifRejet?: string;
+  /**
+   * Profile the request was made with (the requester's ACTIVE profile: ELEVE / PARENT / PROFESSEUR…),
+   * not the global type of the account — a professor asking from the Élève profile is "ELEVE".
+   */
+  typeUtilisateur?: ClassMemberRole;
   [key: string]: any;
 }
+
+/** Role of an account INSIDE a class (profile of its access). */
+export type ClassMemberRole = 'PROFESSEUR' | 'ELEVE' | 'PARENT' | 'REPETITEUR' | 'UTILISATEUR' | string;
 
 /**
  * Matches GET /acceder/classes/{id}/utilisateurs — a flat UtilisateurSimpleDto,
@@ -128,9 +136,15 @@ export interface ClassUser {
   nom?: string;
   prenom?: string;
   email?: string;
-  typeUtilisateur?: 'PROFESSEUR' | 'ELEVE' | 'PARENT' | 'REPETITEUR' | 'UTILISATEUR' | string;
+  /**
+   * Role INSIDE the class (profile of the member's access), no longer the global account type:
+   * a professor account that joined as a student is "ELEVE" here.
+   */
+  typeUtilisateur?: ClassMemberRole;
   role?: string;
+  /** Effective right to publish in THIS class (publication-rights row). */
   peutPublier?: boolean;
+  /** Effective right to moderate THIS class (members, access requests). */
   peutModerer?: boolean;
   [key: string]: any;
 }
@@ -483,7 +497,11 @@ export interface Participation {
   utilisateurPrenom?: string;
   exerciseProgrammerId?: string;
   exerciseProgrammerNom?: string;
-  etatSoumission?: string; // EN_COURS | SOUMIS | EN_ATTENTE_CORRECTION | CORRIGE
+  /**
+   * EN_COURS | SOUMIS | EN_ATTENTE_CORRECTION | CORRIGE. Null in the direct-grading grid
+   * (GET …/notation-directe) for a student with no online copy and no mark yet.
+   */
+  etatSoumission?: string | null;
   note?: string;
   appreciation?: string;
   dateDebut?: string;

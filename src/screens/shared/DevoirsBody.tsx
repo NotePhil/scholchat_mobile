@@ -15,7 +15,8 @@ type FilterId = "all" | "todo" | "soumis" | "corriges" | "retard";
 const FILTERS: FilterId[] = ["all", "todo", "soumis", "corriges", "retard"];
 
 const matches = (d: DevoirItem, f: FilterId) => {
-  if (f === "todo") return !d.isSubmitted;
+  // A paper evaluation (no online question) is marked by the teacher: nothing "to do" for the learner.
+  if (f === "todo") return !d.isSubmitted && !d.noQuestions;
   if (f === "soumis") return d.isSubmitted && !d.isGraded;
   if (f === "corriges") return d.isGraded;
   if (f === "retard") return d.overdue;
@@ -181,7 +182,7 @@ const DevoirsBody = ({
   ];
 
   const subtitleOf = (items: DevoirItem[]) => {
-    const todo = items.filter((d) => !d.isSubmitted).length;
+    const todo = items.filter((d) => !d.isSubmitted && !d.noQuestions).length;
     const late = items.filter((d) => d.overdue).length;
     const parts = [t("learning.groups.items", { count: items.length })];
     if (todo) parts.push(t("learning.groups.todo", { count: todo }));

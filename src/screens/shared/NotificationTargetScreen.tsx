@@ -8,7 +8,7 @@ import { exerciseProgrammerService, parentService, participationService } from "
 import { useAuthStore } from "../../store/useAuthStore";
 import { useSelectedChildStore } from "../../store/useSelectedChildStore";
 import { useUiStore } from "../../store/useUiStore";
-import { ExerciseAttemptParams, ExerciseResultParams, isSubmittedEtat } from "../../utils/devoirs";
+import { ExerciseAttemptParams, ExerciseResultParams, hasNoQuestions, isSubmittedEtat } from "../../utils/devoirs";
 import type { ExerciseProgramme, Participation, StudentProfile } from "../../types";
 import type { NotificationTargetParams } from "../../services/notificationNavigation";
 import { useT } from "../../i18n";
@@ -109,6 +109,8 @@ const NotificationTargetScreen = () => {
           etat: etat ?? undefined,
           note: participation?.note,
           appreciation: participation?.appreciation,
+          // Paper evaluation marked directly by the teacher: the copy page shows the note only.
+          noQuestions: hasNoQuestions(programme),
         };
         navigation.replace("ExerciseResult", resultParams);
         return;

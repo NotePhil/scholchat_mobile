@@ -12,6 +12,11 @@ export interface DevoirItem {
   isGraded: boolean;
   isPending: boolean;
   overdue: boolean;
+  /**
+   * Evaluation without any online question (done on paper): nothing to start or hand in — the
+   * teacher types the mark directly ("Évaluation notée par votre professeur").
+   */
+  noQuestions: boolean;
   /** Class the exercise was found in (first one when diffused to several). */
   classeId?: string;
   classeNom?: string;
@@ -43,6 +48,8 @@ export interface ExerciseResultParams {
   etat?: string;
   note?: string;
   appreciation?: string;
+  /** Paper evaluation (no online question): only the teacher's mark and appreciation are shown. */
+  noQuestions?: boolean;
 }
 
 /** An attachment embedded in a question (QuestionReponseResponseDTO.medias), presigned URL included. */
@@ -66,6 +73,16 @@ export const isGradedEtat = (etat?: string | null) => etat === 'CORRIGE' || etat
 
 const PARTICIPATION_ETATS = ['EN_COURS', 'SOUMIS', 'EN_ATTENTE_CORRECTION', 'CORRIGE', 'VALIDE'];
 
+/**
+ * True when the programmed exercise is KNOWN to have no question: the programme carries its
+ * question list (`questions`, always sent by /exercises-programmer) or a counter (`nbQuestions`,
+ * course endpoint). Unknown (neither field) counts as "has questions".
+ */
+export const hasNoQuestions = (programme: Pick<ExerciseProgramme, 'questions'> & { nbQuestions?: unknown }): boolean => {
+  if (Array.isArray(programme.questions)) return programme.questions.length === 0;
+  return typeof programme.nbQuestions === 'number' && programme.nbQuestions === 0;
+};
+
 /** Status flags of one learner on one programmed exercise. */
 export const buildDevoirItem = (
   programme: ExerciseProgramme,
@@ -82,7 +99,10 @@ export const buildDevoirItem = (
   const isSubmitted = isSubmittedEtat(etat);
   const isGraded = isGradedEtat(etat);
   const isPending = etat === 'EN_ATTENTE_CORRECTION';
-  const overdue = !isSubmitted && !!programme.dateFinExoEffectif && serverDateMs(programme.dateFinExoEffectif, NaN) < Date.now();
+  const noQuestions = hasNoQuestions(programme);
+  // A paper evaluation has nothing to hand in online: it is never "late" for the learner.
+  const overdue =
+    !isSubmitted && !noQuestions && !!programme.dateFinExoEffectif && serverDateMs(programme.dateFinExoEffectif, NaN) < Date.now();
   return {
     programme,
     participation: effective,
@@ -91,6 +111,7 @@ export const buildDevoirItem = (
     isGraded,
     isPending,
     overdue,
+    noQuestions,
     classeId: classe?.id,
     classeNom: classe?.nom,
     coursId: programmeCoursId(programme),

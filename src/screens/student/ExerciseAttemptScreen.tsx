@@ -14,10 +14,9 @@ import {
 import { useNavigation, useRoute } from "@react-navigation/native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { FontAwesome5 } from "@expo/vector-icons";
-import { EmptyState } from "../../components/ui";
 import { radius, spacing, typography, useThemeColors, shadow } from "../../styles/theme";
 import { exerciseProgrammerService, participationService, questionService, reponseService } from "../../services/api";
-import { Question } from "../../types";
+import { Participation, Question } from "../../types";
 import { useUser } from "../../context/UserContext";
 import { useT } from "../../i18n";
 import { useKeyboardAwareScroll } from "../../hooks/useKeyboardAwareScroll";
@@ -31,6 +30,8 @@ import {
   sortedChoices,
 } from "../../utils/devoirs";
 import QuestionMediaList from "../shared/QuestionMediaList";
+import PaperExamNotice from "../shared/PaperExamNotice";
+import { isGradedEtat } from "../../utils/devoirs";
 
 type Colors = ReturnType<typeof useThemeColors>;
 
@@ -43,6 +44,9 @@ type Colors = ReturnType<typeof useThemeColors>;
  * every answer (POST /reponses, ungraded) then marks the participation SOUMIS.
  * Grading is the teacher's job. Leaving with unsent answers asks first
  * (header back, Android back and swipe all go through `beforeRemove`).
+ * An exercise WITHOUT any question is an evaluation done on paper: nothing is
+ * started here (no participation is registered) — the page says "Évaluation
+ * notée par votre professeur" and shows the mark once the teacher typed it.
  */
 const ExerciseAttemptScreen = () => {
   const colors = useThemeColors();
@@ -66,6 +70,8 @@ const ExerciseAttemptScreen = () => {
   const [error, setError] = useState("");
   const allowLeaveRef = useRef(false);
   const participationRegisteredRef = useRef(false);
+  /** Paper evaluation (no question): the learner's mark, when the teacher already typed it. */
+  const [paperParticipation, setPaperParticipation] = useState<Participation | null>(null);
 
   useEffect(() => {
     let cancelled = false;
@@ -76,6 +82,11 @@ const ExerciseAttemptScreen = () => {
         let exerciseId = params.exerciseId;
         if (!exerciseId) exerciseId = (await exerciseProgrammerService.getById(exerciseProgrammerId)).exerciseId;
         const qs = exerciseId ? await questionService.getByExercise(exerciseId) : [];
+        // No question: paper evaluation — read the mark the teacher may already have typed.
+        if ((qs ?? []).length === 0 && userId) {
+          const parts = await participationService.getByUser(userId).catch(() => [] as Participation[]);
+          if (!cancelled) setPaperParticipation(parts.find((p) => p.exerciseProgrammerId === exerciseProgrammerId) ?? null);
+        }
         if (!cancelled) {
           setQuestions(qs ?? []);
           // Ordering questions start with their items shuffled; that order is already an answer.
@@ -233,7 +244,15 @@ const ExerciseAttemptScreen = () => {
       ) : total === 0 ? (
         <View style={styles.center}>
           {error ? <ErrorBanner text={error} styles={styles} colors={colors} /> : null}
-          {!error ? <EmptyState icon="file-alt" title={t("devoirs.attempt.noQuestions")} /> : null}
+          {!error ? (
+            // No online question: evaluation marked directly by the teacher — nothing to start.
+            <PaperExamNotice
+              style={{ alignSelf: "stretch" }}
+              graded={isGradedEtat(paperParticipation?.etatSoumission)}
+              note={paperParticipation?.note}
+              appreciation={paperParticipation?.appreciation}
+            />
+          ) : null}
         </View>
       ) : (
         <KeyboardAvoidingView style={styles.flex} behavior={Platform.OS === "ios" ? "padding" : undefined}>

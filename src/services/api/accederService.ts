@@ -1,5 +1,21 @@
 import { apiClient, extractErrorMessage } from './client';
-import { AccessRequest, ApiSuccess, ClassEntity, ClassUser } from '../../types';
+import { AccessRequest, ApiSuccess, AppRole, ClassEntity, ClassUser } from '../../types';
+import { useAuthStore } from '../../store/useAuthStore';
+
+/** Profile a class access request is made with (POST /acceder/demandes `profil`). */
+export type AccessProfile = 'ELEVE' | 'PARENT' | 'PROFESSEUR';
+
+/**
+ * Profile matching the ACTIVE session role (the one shown in the header): a multi-profile account
+ * that asks to join a class from its Élève profile becomes a student of that class, from its
+ * Professeur profile a professor (publication rights on approval). Other roles have none.
+ */
+export const accessProfileForRole = (role: AppRole | null | undefined): AccessProfile | undefined => {
+  if (role === 'student') return 'ELEVE';
+  if (role === 'parent') return 'PARENT';
+  if (role === 'professor' || role === 'tutor') return 'PROFESSEUR';
+  return undefined;
+};
 
 /**
  * Class access-request workflow, ported from scholchat_front's
@@ -14,9 +30,18 @@ export const accederService = {
     codeActivation: string;
     estParent?: boolean;
     eleveAssocieId?: string;
+    /**
+     * Profile of the request. Defaults to the active session profile when the request is the
+     * logged-in user's own (the server reads the same profile from the JWT); a manager adding
+     * someone else must name it explicitly.
+     */
+    profil?: AccessProfile;
   }): Promise<ApiSuccess> => {
     try {
-      await apiClient.post('/acceder/demandes', undefined, { params });
+      const { role, user } = useAuthStore.getState();
+      const ownRequest = !!user?.userId && String(user.userId) === String(params.utilisateurId);
+      const profil = params.profil ?? (params.estParent ? 'PARENT' : ownRequest ? accessProfileForRole(role) : undefined);
+      await apiClient.post('/acceder/demandes', undefined, { params: { ...params, profil } });
       return { success: true };
     } catch (error) {
       throw new Error(extractErrorMessage(error, "Échec de la demande d'accès."));

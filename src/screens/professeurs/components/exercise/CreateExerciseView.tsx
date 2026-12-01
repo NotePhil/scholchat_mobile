@@ -1198,6 +1198,14 @@ export const CreateExerciseView = ({ onBack, onCreated, onUpdated, editingExerci
               </View>
             </View>
 
+            {/* Questions are optional: without any, the exercise is a paper evaluation marked directly. */}
+            {questions.length === 0 ? (
+              <View style={styles.paperHint}>
+                <FontAwesome5 name="pen-alt" size={12} color={palette.purpleText} />
+                <Text style={styles.paperHintText}>{translate("directGrading.optionalQuestionsHint")}</Text>
+              </View>
+            ) : null}
+
             {/* Added questions list */}
             {questions.length > 0 && (
               <View style={styles.qList}>
@@ -1470,6 +1478,16 @@ const createStyles = (colors: ReturnType<typeof useThemeColors>, p: Palette) =>
     cardHeadIcon: { width: 32, height: 32, borderRadius: 8, alignItems: "center", justifyContent: "center" },
     cardHeadTitle: { fontSize: 14, fontWeight: "700", color: p.title },
     cardHeadSub: { fontSize: 12, color: p.sub, marginTop: 1 },
+    paperHint: {
+      flexDirection: "row",
+      alignItems: "flex-start",
+      gap: 8,
+      marginBottom: 12,
+      padding: 10,
+      borderRadius: 10,
+      backgroundColor: p.purpleSoft,
+    },
+    paperHintText: { flex: 1, fontSize: 12, lineHeight: 17, color: p.sub },
     countPill: { paddingHorizontal: 8, paddingVertical: 1, borderRadius: 999, marginLeft: 4 },
     countPillText: { fontSize: 12, fontWeight: "800" },
 

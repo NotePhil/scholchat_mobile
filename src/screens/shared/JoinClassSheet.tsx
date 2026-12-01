@@ -6,6 +6,7 @@ import { accederService } from "../../services/api";
 import { useUser } from "../../context/UserContext";
 import { useClassPreview } from "../../hooks/useClassPreview";
 import ClassPreviewCard from "../../components/common/ClassPreviewCard";
+import ActiveProfileNotice from "../../components/common/ActiveProfileNotice";
 import { translate, useT } from "../../i18n";
 
 interface JoinClassSheetProps {
@@ -52,6 +53,8 @@ const JoinClassSheet = ({ visible, onClose, onSubmitted, utilisateurId, estParen
         codeActivation: code.trim(),
         estParent,
         eleveAssocieId: estParent ? utilisateurId : undefined,
+        // The request follows the active profile (header): parent here, else the session's own.
+        profil: estParent ? "PARENT" : undefined,
       });
       Alert.alert(translate("joinClass.sentTitle"), translate("joinClass.sentMessage"));
       onSubmitted();
@@ -90,6 +93,8 @@ const JoinClassSheet = ({ visible, onClose, onSubmitted, utilisateurId, estParen
       />
 
       <ClassPreviewCard status={lookup.status} preview={lookup.preview} error={lookup.error} style={{ marginBottom: spacing.md }} />
+
+      {found ? <ActiveProfileNotice style={{ marginBottom: spacing.md }} /> : null}
 
       {found ? (
         <Button

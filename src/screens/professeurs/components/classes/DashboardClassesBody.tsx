@@ -16,7 +16,7 @@ import {
 import { FontAwesome5 } from "@expo/vector-icons";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import ClassCard from "./ClassCard";
-import AccessRequestModal, { AccessRequestRole } from "./AccessRequestModal";
+import AccessRequestModal from "./AccessRequestModal";
 import ClassDetails from "./ClassDetails";
 import { useHardwareBack } from "../../../../hooks/useHardwareBack";
 import { classService } from "../../../../services/classService";
@@ -28,6 +28,8 @@ import {
   offerService,
   publicationRightsService,
 } from "../../../../services/api";
+import { accessProfileForRole } from "../../../../services/api/accederService";
+import { useAuthStore } from "../../../../store/useAuthStore";
 import { PaymentInfo } from "../../../../services/api/contratService";
 import PaymentModal from "../../../../components/common/PaymentModal";
 import { BottomSheet, EmptyState, LoadingSpinner } from "../../../../components/ui";
@@ -815,6 +817,7 @@ interface DashboardClassesBodyProps {
 
 const DashboardClassesBody = ({ autoCreate }: DashboardClassesBodyProps = {}) => {
   const { user } = useUser();
+  const role = useAuthStore((st) => st.role);
   const { t } = useT();
   const colors = useThemeColors();
   const p = usePalette();
@@ -844,8 +847,9 @@ const DashboardClassesBody = ({ autoCreate }: DashboardClassesBodyProps = {}) =>
   const [joining, setJoining] = useState(false);
   const [foundClass, setFoundClass] = useState<ClassEntity | null>(null);
   const [showAccessModal, setShowAccessModal] = useState(false);
-  const [requestRole, setRequestRole] = useState<AccessRequestRole>("eleve");
   const [submittingAccess, setSubmittingAccess] = useState(false);
+  /** Server refusal of the access request, shown inside the dialog (profile not validated, already a member…). */
+  const [accessError, setAccessError] = useState("");
 
   const userId = user?.userId as string | undefined;
 
@@ -1056,7 +1060,7 @@ const DashboardClassesBody = ({ autoCreate }: DashboardClassesBodyProps = {}) =>
       const cls = await classAdminService.getByCode(accessToken.trim());
       if (!cls) throw new Error(t("profClasses.list.notFound"));
       setFoundClass(cls);
-      setRequestRole("eleve");
+      setAccessError("");
       setShowAccessModal(true);
     } catch (e: any) {
       setError(e?.message || t("profClasses.list.notFound"));
@@ -1065,16 +1069,19 @@ const DashboardClassesBody = ({ autoCreate }: DashboardClassesBodyProps = {}) =>
     }
   };
 
-  // Web submitAccessRequest(): POST /acceder/demandes?utilisateurId&classeId&codeActivation&estParent
+  // POST /acceder/demandes?utilisateurId&classeId&codeActivation&profil — the request follows the ACTIVE
+  // profile (this screen is the professor's): the account joins as a PROFESSEUR and gets the right to
+  // publish once approved, also when it is already a member of that class as a student / parent.
   const submitAccessRequest = async () => {
     if (!foundClass || !userId) return;
     setSubmittingAccess(true);
+    setAccessError("");
     try {
       await accederService.demanderAcces({
         utilisateurId: userId,
         classeId: foundClass.id,
         codeActivation: accessToken.trim(),
-        estParent: requestRole === "parent",
+        profil: accessProfileForRole(role) ?? "PROFESSEUR",
       });
       setShowAccessModal(false);
       setAccessToken("");
@@ -1082,11 +1089,28 @@ const DashboardClassesBody = ({ autoCreate }: DashboardClassesBodyProps = {}) =>
       Alert.alert(t("profClasses.list.successTitle"), t("profClasses.list.requestSent"));
       loadClasses();
     } catch (e: any) {
-      setShowAccessModal(false);
-      setError(e?.message || t("profClasses.list.requestFailed"));
+      // Keep the dialog open with the server's message (e.g. professor profile not validated yet).
+      setAccessError(e?.message || t("profClasses.list.requestFailed"));
     } finally {
       setSubmittingAccess(false);
     }
+  };
+
+  /**
+   * A class the professor only belongs to as a member (joined as a student / parent): ask for the
+   * right to publish in it — same access request, sent with the Professeur profile.
+   */
+  const requestPublishRight = (cls: UIClass) => {
+    setMenuClass(null);
+    if (!cls.codeActivation) {
+      // Code not visible to a plain member: it is typed in "Accéder à une Classe" instead.
+      setError(t("accessProfile.requestPublishNoCode"));
+      return;
+    }
+    setAccessToken(cls.codeActivation);
+    setFoundClass({ id: cls.id, nom: cls.name, etablissement: cls.etablissementDetails, moderator: cls.moderatorDetails } as ClassEntity);
+    setAccessError("");
+    setShowAccessModal(true);
   };
 
   const handleShareCode = async (cls: UIClass) => {
@@ -1311,6 +1335,13 @@ const DashboardClassesBody = ({ autoCreate }: DashboardClassesBodyProps = {}) =>
                 <FontAwesome5 name="share-alt" size={13} color={p.muted} />
               </TouchableOpacity>
             ) : null}
+            {menuClass.classRole === "member" ? (
+              <TouchableOpacity style={styles.menuAction} onPress={() => requestPublishRight(menuClass)}>
+                <FontAwesome5 name="bullhorn" size={14} color="#2563EB" />
+                <Text style={styles.menuActionText}>{t("accessProfile.requestPublish")}</Text>
+                <FontAwesome5 name="chevron-right" size={11} color={p.muted} />
+              </TouchableOpacity>
+            ) : null}
             <TouchableOpacity style={styles.menuAction} onPress={() => handleManageClass(menuClass)}>
               <FontAwesome5 name="sign-in-alt" size={14} color="#2563EB" />
               <Text style={styles.menuActionText}>{t("profClasses.menu.enter")}</Text>
@@ -1323,10 +1354,12 @@ const DashboardClassesBody = ({ autoCreate }: DashboardClassesBodyProps = {}) =>
       <AccessRequestModal
         visible={showAccessModal}
         foundClass={foundClass}
-        requestRole={requestRole}
-        setRequestRole={setRequestRole}
         submitting={submittingAccess}
-        onCancel={() => setShowAccessModal(false)}
+        error={accessError}
+        onCancel={() => {
+          setShowAccessModal(false);
+          setAccessError("");
+        }}
         onSubmit={submitAccessRequest}
       />
     </View>

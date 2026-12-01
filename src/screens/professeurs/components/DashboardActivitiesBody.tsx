@@ -138,7 +138,7 @@ const ROLE_LABELS: Record<string, string> = {
 };
 
 /** Same mapping as web's loadEvents(). */
-const mapEvent = (event: ActivityEvent, currentUserId?: string, isAdmin = false): FeedActivity => {
+const mapEvent = (event: ActivityEvent, currentUserId?: string, isAdmin = false, learnerProfile = false): FeedActivity => {
   const medias: FeedMedia[] = (event.medias ?? [])
     .filter((m) => {
       const t = (m.mediaType || "").toUpperCase();
@@ -163,7 +163,10 @@ const mapEvent = (event: ActivityEvent, currentUserId?: string, isAdmin = false)
         translate("comments.unknownAuthor"),
       canDelete:
         !String(c.id ?? "").startsWith("temp-") &&
-        (isAdmin || (!!currentUserId && (c.createdById === currentUserId || event.createurId === currentUserId))),
+        // Own comment always; moderating the comments of one's own publication is a teacher/manager
+        // action, refused by the server while the session is in the élève / parent profile.
+        (isAdmin ||
+          (!!currentUserId && (c.createdById === currentUserId || (!learnerProfile && event.createurId === currentUserId)))),
     }));
   const participantsIds = event.participantsIds ?? [];
 
@@ -363,7 +366,7 @@ const DashboardActivitiesBody = () => {
   }, [feedKey, waitingForChild]);
 
   const activities = useMemo(
-    () => rawActivities.map((r) => mapEvent(r, currentUserId, role === "admin")),
+    () => rawActivities.map((r) => mapEvent(r, currentUserId, role === "admin", role === "student" || role === "parent")),
     // namesVersion: remap once author/class names have been looked up
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [rawActivities, currentUserId, namesVersion, role]
@@ -405,7 +408,8 @@ const DashboardActivitiesBody = () => {
       case "participating":
         return activities.filter((a) => a.isParticipating);
       case "past":
-        return activities.filter((a) => a.heureDebut && serverDateMs(a.heureDebut, NaN) <= now);
+        // "Passés" = really over (end date reached). A started event without end date is still running.
+        return activities.filter((a) => a.status === "PASSE" || a.status === "TERMINE");
       default:
         return activities;
     }
@@ -467,8 +471,12 @@ const DashboardActivitiesBody = () => {
   // Same rule the backend enforces on PUT/DELETE /evenements: author or admin.
   // (Web also allowed anyone sharing a class, which let students/parents see
   // edit/delete buttons the server would refuse.)
+  // Profile separation: in the élève / parent profile the server refuses (403) editing or deleting
+  // an event even when the same account wrote it as a professor / gestionnaire — the buttons are
+  // hidden there, the user switches profile to manage the publication.
+  const learnerProfile = role === "student" || role === "parent";
   const canEdit = (a: FeedActivity) =>
-    role === "admin" || (!!currentUserId && a.createurId === currentUserId);
+    !learnerProfile && (role === "admin" || (!!currentUserId && a.createurId === currentUserId));
 
   const handleLike = async (a: FeedActivity) => {
     if (liking[a.id]) return;

@@ -43,6 +43,7 @@ export const useDevoirNavigation = (userId: string | null | undefined, learnerNa
         etat: d.etat,
         note: d.participation?.note != null ? String(d.participation.note) : undefined,
         appreciation: d.participation?.appreciation,
+        noQuestions: d.noQuestions,
       };
       navigation.navigate("ExerciseResult", params);
     },
@@ -63,7 +64,11 @@ interface Props {
   showContext?: boolean;
 }
 
-/** One programmed exercise / homework of a learner: status, deadlines, note, Faire / Voir la copie. */
+/**
+ * One programmed exercise / homework of a learner: status, deadlines, note, Faire / Voir la copie.
+ * An evaluation without online question (paper) is never started here: the card says
+ * "Évaluation notée par votre professeur" and, once marked, shows the note and the appreciation.
+ */
 const DevoirCard = ({ item: d, readOnly = false, learnerName, onAttempt, onResult, showContext = false }: Props) => {
   const colors = useThemeColors();
   const styles = useMemo(() => createStyles(colors), [colors]);
@@ -81,13 +86,15 @@ const DevoirCard = ({ item: d, readOnly = false, learnerName, onAttempt, onResul
           ? { border: colors.danger, bar: colors.danger }
           : { border: colors.border, bar: colors.border };
   const note = d.participation?.note;
+  // Paper evaluation: nothing to start; the copy page only opens once the teacher has marked it.
+  const paper = d.noQuestions;
 
   return (
     <TouchableOpacity
       style={[styles.card, { borderColor: c.border }]}
       activeOpacity={0.8}
-      disabled={!d.isSubmitted && (readOnly || d.overdue)}
-      onPress={() => (d.isSubmitted ? onResult(d) : onAttempt(d))}
+      disabled={paper ? !d.isGraded : !d.isSubmitted && (readOnly || d.overdue)}
+      onPress={() => (d.isSubmitted ? onResult(d) : paper ? undefined : onAttempt(d))}
     >
       <View style={[styles.cardBar, { backgroundColor: c.bar }]} />
       <View style={styles.cardTop}>
@@ -101,6 +108,8 @@ const DevoirCard = ({ item: d, readOnly = false, learnerName, onAttempt, onResul
             label={DEVOIR_STATUS_KEY[d.etat] ? t(DEVOIR_STATUS_KEY[d.etat]) : d.etat}
             tone={d.isGraded ? "success" : d.isPending || d.etat === "EN_COURS" ? "warning" : "info"}
           />
+        ) : paper ? (
+          <Badge label={t("paperExam.badge")} tone="neutral" icon="pen" />
         ) : (
           <Badge label={t("learning.status.todo")} tone={d.overdue ? "danger" : "warning"} />
         )}
@@ -125,20 +134,32 @@ const DevoirCard = ({ item: d, readOnly = false, learnerName, onAttempt, onResul
             <Text style={styles.small}>{t("devoirs.planned", { date: fmtDate(ep.dateExoPrevue) })}</Text>
           </View>
         ) : null}
-        <View style={styles.dueRow}>
-          <FontAwesome5 name="clock" size={10} color={d.overdue ? colors.danger : colors.textMuted} />
-          <Text style={[styles.small, d.overdue && { color: colors.danger, fontWeight: "700" }]}>
-            {t("devoirs.dueBefore", { date: fmtDate(ep.dateFinExoEffectif) })}
-          </Text>
-        </View>
+        {paper ? null : (
+          <View style={styles.dueRow}>
+            <FontAwesome5 name="clock" size={10} color={d.overdue ? colors.danger : colors.textMuted} />
+            <Text style={[styles.small, d.overdue && { color: colors.danger, fontWeight: "700" }]}>
+              {t("devoirs.dueBefore", { date: fmtDate(ep.dateFinExoEffectif) })}
+            </Text>
+          </View>
+        )}
       </View>
+
+      {paper ? (
+        <View style={styles.paperBox}>
+          <FontAwesome5 name="chalkboard-teacher" size={12} color={colors.primaryText} />
+          <View style={{ flex: 1 }}>
+            <Text style={styles.paperTitle}>{t("paperExam.title")}</Text>
+            {!d.isGraded ? <Text style={styles.paperText}>{t("paperExam.waiting")}</Text> : null}
+          </View>
+        </View>
+      ) : null}
 
       {d.isGraded && note != null && String(note).trim() !== "" ? (
         <View style={styles.gradeBox}>
           <FontAwesome5 name="trophy" size={12} color={colors.purple} />
           <Text style={styles.gradeText}>{t("learning.note", { note: String(note) })}</Text>
           {d.participation?.appreciation ? (
-            <Text style={styles.appreciation} numberOfLines={1}>
+            <Text style={styles.appreciation} numberOfLines={paper ? 3 : 1}>
               "{d.participation.appreciation}"
             </Text>
           ) : null}
@@ -154,7 +175,10 @@ const DevoirCard = ({ item: d, readOnly = false, learnerName, onAttempt, onResul
 
       <View style={styles.footer}>
         <Text style={styles.small}>{questionCount > 0 ? t("devoirs.questionCount", { count: questionCount }) : ""}</Text>
-        {!d.isSubmitted && d.overdue ? (
+        {paper && !d.isGraded ? (
+          // Paper evaluation not marked yet: no "Faire" button, the teacher enters the mark.
+          <Text style={[styles.small, { fontStyle: "italic" }]}>{t("paperExam.notMarkedYet")}</Text>
+        ) : !d.isSubmitted && d.overdue ? (
           // Deadline passed: the work can no longer be started or handed in (the server refuses it too).
           <Text style={[styles.small, { fontStyle: "italic", color: colors.danger }]}>{t("devoirs.deadlinePassed")}</Text>
         ) : !d.isSubmitted && !readOnly ? (
@@ -168,7 +192,13 @@ const DevoirCard = ({ item: d, readOnly = false, learnerName, onAttempt, onResul
           <TouchableOpacity style={styles.actionGhost} onPress={() => onResult(d)}>
             <FontAwesome5 name={d.isGraded ? "check-double" : "eye"} size={12} color={colors.primary} />
             <Text style={styles.actionGhostText}>
-              {d.isGraded ? t("devoirs.viewCorrection") : readOnly || learnerName ? t("devoirs.viewChildCopy") : t("devoirs.viewCopy")}
+              {d.isGraded
+                ? paper
+                  ? t("paperExam.viewMark")
+                  : t("devoirs.viewCorrection")
+                : readOnly || learnerName
+                  ? t("devoirs.viewChildCopy")
+                  : t("devoirs.viewCopy")}
             </Text>
           </TouchableOpacity>
         ) : (
@@ -223,6 +253,19 @@ const createStyles = (colors: ReturnType<typeof useThemeColors>) =>
       marginBottom: spacing.sm,
     },
     pendingText: { ...typography.caption, color: colors.warningText, flex: 1 },
+    paperBox: {
+      flexDirection: "row",
+      alignItems: "flex-start",
+      gap: spacing.sm,
+      padding: spacing.sm,
+      borderRadius: radius.sm,
+      borderWidth: 1,
+      borderColor: colors.primaryMid,
+      backgroundColor: colors.infoLight,
+      marginBottom: spacing.sm,
+    },
+    paperTitle: { ...typography.captionBold, color: colors.primaryText },
+    paperText: { ...typography.caption, color: colors.textMuted, marginTop: 1 },
     footer: {
       flexDirection: "row",
       alignItems: "center",

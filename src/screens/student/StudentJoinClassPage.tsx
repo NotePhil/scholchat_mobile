@@ -9,6 +9,7 @@ import { useT, translate } from "../../i18n";
 import { formatDate } from "../../utils/dates";
 import { useClassPreview } from "../../hooks/useClassPreview";
 import ClassPreviewCard from "../../components/common/ClassPreviewCard";
+import ActiveProfileNotice from "../../components/common/ActiveProfileNotice";
 import type { ClassPreview } from "../../services/api/classPreviewService";
 
 interface StudentJoinClassPageProps {
@@ -206,6 +207,8 @@ const StudentJoinClassPage = ({ allClasses, userId, onBack, onRequested }: Stude
             <FontAwesome5 name="info-circle" size={13} color={colors.infoText} />
             <Text style={styles.infoAlertText}>{t("studentClasses.codeAutoFilledInfo")}</Text>
           </View>
+          {/* The request follows the active profile of the header (never re-asked here). */}
+          <ActiveProfileNotice style={{ marginTop: 12 }} />
         </View>
 
         <View style={styles.footerRow}>

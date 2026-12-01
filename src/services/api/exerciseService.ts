@@ -500,6 +500,41 @@ export const participationService = {
     }
   },
 
+  /**
+   * GET /participations-exercises/exercise/{id}/notation-directe — direct grading grid (evaluation
+   * done on paper, no online questions): one entry per student of the classes of the programmed
+   * exercise, with `etatSoumission` null when the student has no copy and no mark yet.
+   */
+  getDirectGradingGrid: async (exerciseProgrammerId: string): Promise<Participation[]> => {
+    try {
+      const { data } = await apiClient.get<Participation[]>(
+        `/participations-exercises/exercise/${exerciseProgrammerId}/notation-directe`
+      );
+      return Array.isArray(data) ? data : [];
+    } catch (error) {
+      throw new Error(extractErrorMessage(error, translate('directGrading.loadError')));
+    }
+  },
+
+  /**
+   * PUT /participations-exercises/notation-directe — the teacher types the mark (mandatory) and the
+   * appreciation (optional) of one student: the participation is created / updated as CORRIGE and
+   * the student is notified.
+   */
+  gradeDirectly: async (payload: {
+    utilisateurId: string;
+    exerciseProgrammerId: string;
+    note: string;
+    appreciation?: string;
+  }): Promise<Participation> => {
+    try {
+      const { data } = await apiClient.put<Participation>('/participations-exercises/notation-directe', payload);
+      return data;
+    } catch (error) {
+      throw new Error(extractErrorMessage(error, translate('directGrading.saveError')));
+    }
+  },
+
   /** Every submission across all of a professor's scheduled exercises that still needs grading. */
   getToCorrectByProfessor: async (professorId: string): Promise<Participation[]> => {
     try {

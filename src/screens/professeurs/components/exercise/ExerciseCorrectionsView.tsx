@@ -14,7 +14,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { BottomSheet } from '../../../../components/ui';
 import { useThemeColors } from '../../../../styles/theme';
 import { useThemeStore } from '../../../../store/useThemeStore';
-import { translate } from '../../../../i18n';
+import { translate, useT } from '../../../../i18n';
 import {
   accederService,
   exerciseProgrammerService,
@@ -27,7 +27,8 @@ import {
 import { useUser } from '../../../../context/UserContext';
 import { ClassEntity, ExerciseProgramme, Participation, Question, Reponse } from '../../../../types';
 import { formatDate, serverDateMs } from '../../../../utils/dates';
-import { answerDisplayText, expectedAnswerText, questionEarned } from '../../../../utils/devoirs';
+import { answerDisplayText, expectedAnswerText, hasNoQuestions, questionEarned } from '../../../../utils/devoirs';
+import DirectGradingPanel from './DirectGradingPanel';
 
 // LinearGradient via expo-linear-gradient (safe fallback to View if unavailable)
 let LinearGradient: any;
@@ -53,9 +54,22 @@ export interface ExerciseCorrectionsViewProps {
  * gradient header with stats, programmation list (type filter + refresh + pagination),
  * and the correction panel for the selected programmation (mini stats, paginated
  * students, per-student overall grade + per-question manual grading).
+ *
+ * Every programmation is listed, also without any online copy: the panel has two modes,
+ * "Copies en ligne" (the students' submissions) and "Saisie directe des notes" (evaluation done on
+ * paper: one note + appreciation per student, see DirectGradingPanel). The direct mode is the
+ * default — and the only useful one — for an exercise without questions.
  */
 
-type ProgItem = ExerciseProgramme & { isOwn: boolean };
+type ProgItem = ExerciseProgramme & {
+  isOwn: boolean;
+  /** Online copies (participations) of the programmation. */
+  copies: number;
+  /** The exercise has no question: paper evaluation, marked directly. */
+  noQuestions: boolean;
+};
+
+type PanelMode = 'copies' | 'direct';
 
 interface GradeInput {
   estCorrecte?: boolean;
@@ -234,13 +248,17 @@ const ProgrammationCorrections = ({
   prog,
   notify,
   focusStudentId,
+  onDirect,
 }: {
   prog: ProgItem;
   notify: (type: 'success' | 'error', text: string) => void;
   /** Copy to expand once loaded (notification of that student's submission). */
   focusStudentId?: string;
+  /** Switch the panel to "Saisie directe des notes" (offered when there is no online copy). */
+  onDirect: () => void;
 }) => {
   const { styles, tone, muted, isDark } = useCorrStyles();
+  const { t } = useT();
   const [questions, setQuestions] = useState<Question[]>([]);
   const [answers, setAnswers] = useState<Reponse[]>([]);
   const [participations, setParticipations] = useState<Participation[]>([]);
@@ -394,7 +412,12 @@ const ProgrammationCorrections = ({
     return (
       <View style={styles.panelEmpty}>
         <FontAwesome5 name="users" size={36} color={isDark ? '#475569' : '#D1D5DB'} />
-        <Text style={styles.panelEmptyText}>Aucune soumission pour cette programmation</Text>
+        <Text style={styles.panelEmptyText}>{t('directGrading.noCopies')}</Text>
+        <Text style={styles.panelEmptyHint}>{t('directGrading.noCopiesHint')}</Text>
+        <TouchableOpacity style={styles.directCta} onPress={onDirect} activeOpacity={0.85}>
+          <FontAwesome5 name="pen-alt" size={12} color="#FFFFFF" />
+          <Text style={styles.directCtaText}>{t('directGrading.title')}</Text>
+        </TouchableOpacity>
       </View>
     );
   }
@@ -771,6 +794,7 @@ const ProgList = ({
   onRefresh: () => void;
 }) => {
   const { styles, tone, muted } = useCorrStyles();
+  const { t } = useT();
   const [page, setPage] = useState(1);
   const totalPages = Math.ceil(filtered.length / PROG_PAGE_SIZE);
   const paginated = filtered.slice((page - 1) * PROG_PAGE_SIZE, page * PROG_PAGE_SIZE);
@@ -813,7 +837,17 @@ const ProgList = ({
                   </View>
                 ) : null}
               </View>
-              <Text style={styles.progMeta}>{fmtDate(prog.dateExoPrevue)}</Text>
+              <View style={styles.progTags}>
+                <Text style={styles.progMetaInline}>{fmtDate(prog.dateExoPrevue)}</Text>
+                {prog.noQuestions ? (
+                  <View style={[styles.otherBadge, { backgroundColor: tone('indigo').bg, borderColor: `${tone('indigo').fg}33` }]}>
+                    <Text style={[styles.otherBadgeText, { color: tone('indigo').fg }]}>{t('directGrading.paperTag')}</Text>
+                  </View>
+                ) : null}
+                {prog.copies > 0 ? (
+                  <Text style={styles.progMetaInline}>· {t('directGrading.copiesCount', { count: prog.copies })}</Text>
+                ) : null}
+              </View>
               {prog.classesDiffusees && prog.classesDiffusees.length > 0 ? (
                 <Text style={styles.progMeta} numberOfLines={1}>
                   {prog.classesDiffusees.map((c: any) => c.nom).join(', ')}
@@ -899,28 +933,36 @@ export const ExerciseCorrectionsView = ({ onBack, focus }: ExerciseCorrectionsVi
         // Merge by programmer record ID — class items first, own items override
         const merged = new Map<string, ProgItem>();
         [...classItems, ...ownItems].forEach((p) => {
-          if (p?.id) merged.set(String(p.id), { ...p, isOwn: String(p.programmeParId) === String(userId) });
+          if (p?.id) {
+            merged.set(String(p.id), {
+              ...p,
+              isOwn: String(p.programmeParId) === String(userId),
+              copies: 0,
+              noQuestions: hasNoQuestions(p),
+            });
+          }
         });
         const sorted = Array.from(merged.values()).sort(
           (a, b) => serverDateMs(b.dateExoPrevue || 0) - serverDateMs(a.dateExoPrevue || 0)
         );
 
-        // Only keep programmations that have at least one submission
-        const withSubmissions = await Promise.all(
+        // Every programmation stays listed — one without any online copy (paper evaluation, exercise
+        // without questions) is marked through "Saisie directe des notes". The copies are counted.
+        const filteredProgs: ProgItem[] = await Promise.all(
           sorted.map(async (prog) => {
             try {
               const parts = await participationService.getByExerciseProgramme(prog.id);
-              return parts && parts.length > 0 ? prog : null;
+              return { ...prog, copies: Array.isArray(parts) ? parts.length : 0 };
             } catch {
-              return null;
+              return prog;
             }
           })
         );
-        const filteredProgs = withSubmissions.filter(Boolean) as ProgItem[];
         setProgrammations(filteredProgs);
         const current = selectedRef.current;
         if (filteredProgs.length > 0 && (!current || !filteredProgs.some((p) => p.id === current))) {
-          setSelectedProgId(filteredProgs[0].id);
+          // Open on a programmation that has copies to read, when there is one.
+          setSelectedProgId((filteredProgs.find((p) => p.copies > 0) ?? filteredProgs[0]).id);
         }
       } catch {
         notify('error', 'Erreur lors du chargement');
@@ -938,6 +980,15 @@ export const ExerciseCorrectionsView = ({ onBack, focus }: ExerciseCorrectionsVi
 
   const selectedProg = programmations.find((p) => p.id === selectedProgId);
 
+  // Panel mode of the selected programmation. Default: direct grading when the exercise has no
+  // question or no online copy at all, the online copies otherwise; a manual choice is kept until
+  // another programmation is selected.
+  const [modeChoice, setModeChoice] = useState<{ progId: string; mode: PanelMode } | null>(null);
+  const defaultMode: PanelMode = selectedProg && (selectedProg.noQuestions || selectedProg.copies === 0) ? 'direct' : 'copies';
+  const panelMode: PanelMode = selectedProg && modeChoice?.progId === selectedProg.id ? modeChoice.mode : defaultMode;
+  const setPanelMode = (mode: PanelMode) => selectedProg && setModeChoice({ progId: selectedProg.id, mode });
+  const { t } = useT();
+
   // Notification focus: once the list is loaded, select that programmation (or say it has no copy).
   const handledFocusRef = useRef<number | null>(null);
   const [focusStudentId, setFocusStudentId] = useState<string | undefined>(undefined);
@@ -948,6 +999,8 @@ export const ExerciseCorrectionsView = ({ onBack, focus }: ExerciseCorrectionsVi
       setFilterType('all');
       setSelectedProgId(focus.exerciseProgrammerId);
       setFocusStudentId(focus.studentId);
+      // A notification about a student's copy opens the online copies, not the direct grid.
+      if (focus.studentId) setModeChoice({ progId: focus.exerciseProgrammerId, mode: 'copies' });
       setTimeout(() => scrollRef.current?.scrollTo({ y: Math.max(0, panelY.current - 8), animated: true }), 300);
     } else {
       notify('error', translate('notifications.correctionUnavailable'));
@@ -1027,7 +1080,7 @@ export const ExerciseCorrectionsView = ({ onBack, focus }: ExerciseCorrectionsVi
                 Corrections des Exercices
               </Text>
               <Text style={styles.heroSubtitle} numberOfLines={2}>
-                Corrigez les soumissions de vos élèves
+                {t('directGrading.heroSubtitle')}
               </Text>
             </View>
           </View>
@@ -1092,13 +1145,50 @@ export const ExerciseCorrectionsView = ({ onBack, focus }: ExerciseCorrectionsVi
                 </View>
               ) : null}
 
+              {/* Copies en ligne / Saisie directe des notes */}
+              {selectedProg ? (
+                <View style={styles.modeBar} accessibilityRole="tablist">
+                  {(
+                    [
+                      { key: 'copies', icon: 'clipboard-check', label: t('directGrading.modeCopies') },
+                      { key: 'direct', icon: 'pen-alt', label: t('directGrading.modeDirect') },
+                    ] as { key: PanelMode; icon: string; label: string }[]
+                  ).map((m) => {
+                    const on = panelMode === m.key;
+                    return (
+                      <TouchableOpacity
+                        key={m.key}
+                        style={[styles.modeBtn, on && styles.modeBtnOn]}
+                        onPress={() => setPanelMode(m.key)}
+                        activeOpacity={0.85}
+                        accessibilityRole="tab"
+                        accessibilityState={{ selected: on }}
+                      >
+                        <FontAwesome5 name={m.icon as any} size={11} color={on ? '#FFFFFF' : isDark ? '#CBD5E1' : '#4B5563'} />
+                        <Text style={[styles.modeText, on && styles.modeTextOn]} numberOfLines={1}>
+                          {m.label}
+                        </Text>
+                      </TouchableOpacity>
+                    );
+                  })}
+                </View>
+              ) : null}
+
               <View style={styles.panelBody}>
-                {selectedProg ? (
+                {selectedProg && panelMode === 'direct' ? (
+                  <DirectGradingPanel
+                    key={`direct-${selectedProg.id}`}
+                    exerciseProgrammerId={selectedProg.id}
+                    noQuestions={selectedProg.noQuestions}
+                    notify={notify}
+                  />
+                ) : selectedProg ? (
                   <ProgrammationCorrections
                     key={selectedProg.id}
                     prog={selectedProg}
                     notify={notify}
                     focusStudentId={focus && selectedProg.id === focus.exerciseProgrammerId ? focusStudentId : undefined}
+                    onDirect={() => setPanelMode('direct')}
                   />
                 ) : (
                   <View style={styles.panelEmpty}>
@@ -1219,6 +1309,8 @@ const createStyles = (colors: ReturnType<typeof useThemeColors>, isDark: boolean
     progItemActive: { backgroundColor: isDark ? 'rgba(37,99,235,0.15)' : '#EFF6FF', borderLeftColor: '#2563EB' },
     progName: { flex: 1, fontSize: 14, fontWeight: '600', color: body },
     progMeta: { fontSize: 12, color: faint, marginLeft: 18, marginTop: 2 },
+    progTags: { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: 6, marginLeft: 18, marginTop: 2 },
+    progMetaInline: { fontSize: 12, color: faint },
     otherBadge: { paddingHorizontal: 6, paddingVertical: 2, borderRadius: 999, borderWidth: 1 },
     otherBadgeText: { fontSize: 10, fontWeight: '700' },
     listEmpty: { textAlign: 'center', paddingVertical: 24, fontSize: 12, color: faint },
@@ -1281,6 +1373,43 @@ const createStyles = (colors: ReturnType<typeof useThemeColors>, isDark: boolean
     panelLoading: { paddingVertical: 32, alignItems: 'center' },
     panelEmpty: { alignItems: 'center', paddingVertical: 40, gap: 8 },
     panelEmptyText: { fontSize: 14, color: sub, textAlign: 'center' },
+    panelEmptyHint: { fontSize: 12, lineHeight: 17, color: faint, textAlign: 'center', paddingHorizontal: 12 },
+    directCta: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 8,
+      marginTop: 6,
+      paddingHorizontal: 16,
+      paddingVertical: 10,
+      borderRadius: 10,
+      backgroundColor: '#4F46E5',
+    },
+    directCtaText: { color: '#FFFFFF', fontSize: 13, fontWeight: '700' },
+    // Copies en ligne / Saisie directe
+    modeBar: {
+      flexDirection: 'row',
+      gap: 6,
+      padding: 6,
+      marginHorizontal: 12,
+      marginTop: 12,
+      borderRadius: 12,
+      backgroundColor: soft,
+      borderWidth: 1,
+      borderColor: cardBorder,
+    },
+    modeBtn: {
+      flex: 1,
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'center',
+      gap: 6,
+      paddingVertical: 9,
+      paddingHorizontal: 6,
+      borderRadius: 9,
+    },
+    modeBtnOn: { backgroundColor: '#4F46E5' },
+    modeText: { fontSize: 12, fontWeight: '700', color: isDark ? '#CBD5E1' : '#4B5563', flexShrink: 1 },
+    modeTextOn: { color: '#FFFFFF' },
 
     // Mini stats
     miniStats: { flexDirection: 'row', gap: 8, marginBottom: 12 },

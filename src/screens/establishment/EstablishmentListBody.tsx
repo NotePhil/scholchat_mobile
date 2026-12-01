@@ -8,6 +8,7 @@ import { CreateEstablishmentSheet } from "../admin/components/CreateEstablishmen
 import { Etablissement } from "../../types";
 import { useUser } from "../../context/UserContext";
 import EstablishmentDetails from "./EstablishmentDetails";
+import EstablishmentOptions from "../../components/common/EstablishmentOptions";
 
 import { translate } from "../../i18n";
 /**
@@ -73,12 +74,8 @@ const EstablishmentListBody = () => {
                   {(est as any).expireParOffre ? <Badge label="Offre expirée" tone="danger" /> : null}
                 </View>
                 {est.localisation ? <Text style={styles.cardMeta}>{est.localisation}</Text> : null}
-                {(est.optionEnvoiMailNewClasse || est.optionTokenGeneral) && (
-                  <View style={styles.badgeRow}>
-                    {est.optionEnvoiMailNewClasse ? <Badge label="Email Classes" tone="success" /> : null}
-                    {est.optionTokenGeneral ? <Badge label="Code Unique" tone="info" /> : null}
-                  </View>
-                )}
+                {/* Both options, enabled or not (they used to show only when enabled, under other names). */}
+                <EstablishmentOptions establishment={est} variant="chips" style={styles.badgeRow} />
               </TouchableOpacity>
               <View style={styles.cardActions}>
                 <Button label="Gérer" variant="secondary" onPress={() => setManagedEstId(est.id)} style={{ flex: 1 }} />
@@ -119,7 +116,7 @@ const createStyles = (colors: ReturnType<typeof useThemeColors>) => StyleSheet.c
   cardHeader: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", gap: spacing.sm },
   cardTitle: { ...typography.bodyBold, color: colors.text, flex: 1 },
   cardMeta: { ...typography.caption, color: colors.textMuted, marginTop: 2 },
-  badgeRow: { flexDirection: "row", flexWrap: "wrap", gap: spacing.xs, marginTop: spacing.sm },
+  badgeRow: { marginTop: spacing.sm },
   cardActions: { flexDirection: "row", alignItems: "center", gap: spacing.sm, marginTop: spacing.sm },
   iconBtn: { width: 40, height: 40, borderRadius: 10, backgroundColor: colors.grayLight, alignItems: "center", justifyContent: "center" },
 });

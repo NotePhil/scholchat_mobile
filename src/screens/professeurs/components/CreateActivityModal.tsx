@@ -63,6 +63,8 @@ const DateTimeInput = ({
   styles,
   colors,
   clearable,
+  required,
+  error,
 }: {
   label: string;
   value: string;
@@ -70,6 +72,10 @@ const DateTimeInput = ({
   styles: ReturnType<typeof createStyles>;
   colors: ReturnType<typeof useThemeColors>;
   clearable?: boolean;
+  /** Mandatory field: the label is marked with a red *. */
+  required?: boolean;
+  /** Inline error shown under the field (red border). */
+  error?: string;
 }) => {
   const [stage, setStage] = useState<"none" | "date" | "time">("none");
   const [pending, setPending] = useState<Date>(new Date());
@@ -81,8 +87,17 @@ const DateTimeInput = ({
 
   return (
     <View style={{ flex: 1, minWidth: 0 }}>
-      <Text style={styles.label}>{label}</Text>
-      <TouchableOpacity style={styles.dateField} onPress={open} activeOpacity={0.8}>
+      <Text style={styles.label}>
+        {label}
+        {required ? <Text style={styles.requiredMark}> *</Text> : null}
+      </Text>
+      <TouchableOpacity
+        style={[styles.dateField, error ? styles.dateFieldError : null]}
+        onPress={open}
+        activeOpacity={0.8}
+        accessibilityRole="button"
+        accessibilityLabel={error ? `${label} — ${error}` : label}
+      >
         <FontAwesome5 name="calendar-alt" size={12} color={colors.textLight} />
         <Text style={[styles.dateText, !value && { color: colors.textLight }]} numberOfLines={1}>
           {value ? fmtDateTime(value) : "jj/mm/aaaa --:--"}
@@ -134,6 +149,11 @@ const DateTimeInput = ({
           <Text style={styles.iosDoneText}>OK</Text>
         </TouchableOpacity>
       ) : null}
+      {error ? (
+        <Text style={styles.fieldError} accessibilityLiveRegion="polite">
+          {error}
+        </Text>
+      ) : null}
     </View>
   );
 };
@@ -141,8 +161,9 @@ const DateTimeInput = ({
 /**
  * Create / edit event sheet, ported from web's "Nouvel Événement" and
  * "Modifier l'événement" modals in ActivitiesContent.jsx: same fields, same
- * required fields (title, description, location, start), same check that the
- * end is after the start, same Public/Privé switch with a class picker, same
+ * required fields (title, description, location, start AND end — an event always
+ * has an end date; POST/PUT /evenements answer 400 without one), same check that
+ * the end is after the start, same Public/Privé switch with a class picker, same
  * media rules (images up to 5 MB, videos up to 50 MB), and the same
  * POST/PUT /evenements payload.
  */
@@ -255,6 +276,17 @@ const CreateActivityModal = ({ onClose, onSaved, activityToEdit }: CreateActivit
   const toggleClass = (id: string) =>
     set("classesIds", form.classesIds.includes(id) ? form.classesIds.filter((c) => c !== id) : [...form.classesIds, id]);
 
+  // End date + time: REQUIRED and strictly after the start (the server refuses POST / PUT
+  // /evenements otherwise, with these same messages). The error shows under the field as soon as
+  // the start is chosen (or after a submit attempt), and the submit button stays blocked.
+  const [dateErrorsShown, setDateErrorsShown] = useState(false);
+  const endDateError = !form.heureFin
+    ? t("activities.endRequired")
+    : form.heureDebut && serverDateMs(form.heureFin) <= serverDateMs(form.heureDebut)
+      ? t("activities.endAfterStart")
+      : "";
+  const showEndDateError = !!endDateError && (dateErrorsShown || !!form.heureDebut);
+
   const canSubmit =
     !submitting &&
     !uploading &&
@@ -262,6 +294,7 @@ const CreateActivityModal = ({ onClose, onSaved, activityToEdit }: CreateActivit
     !!form.description.trim() &&
     !!form.lieu.trim() &&
     !!form.heureDebut &&
+    !endDateError &&
     !(form.visibility === "PRIVATE" && form.classesIds.length === 0);
 
   const handleSubmit = async () => {
@@ -270,8 +303,10 @@ const CreateActivityModal = ({ onClose, onSaved, activityToEdit }: CreateActivit
       setError("Veuillez remplir tous les champs obligatoires.");
       return;
     }
-    if (form.heureFin && serverDateMs(form.heureFin) <= serverDateMs(form.heureDebut)) {
-      setError("La date de fin doit être postérieure à la date de début.");
+    if (endDateError) {
+      // Missing end date, or end not after the start: inline under the field, nothing is sent.
+      setDateErrorsShown(true);
+      setError(endDateError);
       return;
     }
     if (!user?.userId) {
@@ -485,19 +520,21 @@ const CreateActivityModal = ({ onClose, onSaved, activityToEdit }: CreateActivit
 
             <View style={styles.dateRow}>
               <DateTimeInput
-                label="Date & heure début *"
+                label={t("activities.startLabel")}
                 value={form.heureDebut}
                 onChange={(v) => set("heureDebut", v)}
                 styles={styles}
                 colors={colors}
+                required
               />
               <DateTimeInput
-                label="Heure fin (optionnel)"
+                label={t("activities.endLabel")}
                 value={form.heureFin}
                 onChange={(v) => set("heureFin", v)}
                 styles={styles}
                 colors={colors}
-                clearable
+                required
+                error={showEndDateError ? endDateError : undefined}
               />
             </View>
 
@@ -700,7 +737,10 @@ const createStyles = (colors: ReturnType<typeof useThemeColors>, isDark: boolean
     classText: { flex: 1, fontSize: 10, fontWeight: "900", textTransform: "uppercase", color: colors.text },
     iconInputWrap: { position: "relative", justifyContent: "center" },
     iconInputIcon: { position: "absolute", left: 16, zIndex: 1 },
-    dateRow: { flexDirection: "row", gap: 12 },
+    dateRow: { flexDirection: "row", alignItems: "flex-start", gap: 12 },
+    requiredMark: { color: "#EF4444", fontWeight: "800" },
+    dateFieldError: { borderColor: "#EF4444" },
+    fieldError: { fontSize: 11, lineHeight: 15, fontWeight: "600", color: isDark ? "#FCA5A5" : "#B91C1C", marginTop: 4 },
     dateField: {
       flexDirection: "row",
       alignItems: "center",

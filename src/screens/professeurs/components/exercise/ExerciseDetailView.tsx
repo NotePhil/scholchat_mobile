@@ -766,6 +766,11 @@ export const ExerciseDetailView = ({ exerciseId, onBack, onEdit, onDeleted, onCh
               <View style={styles.emptyQ}>
                 <FontAwesome5 name="question-circle" size={32} color="#CBD5E1" />
                 <Text style={styles.emptyQText}>Aucune question pour cet exercice</Text>
+                {/* Zero question is allowed: paper evaluation, marked through "Saisie directe des notes". */}
+                <View style={styles.paperHint}>
+                  <FontAwesome5 name="pen-alt" size={12} color={palette.indigo} />
+                  <Text style={styles.paperHintText}>{translate("directGrading.zeroQuestionHint")}</Text>
+                </View>
                 <TouchableOpacity onPress={() => onEdit(exerciseId)} activeOpacity={0.85}>
                   <LinearGradient colors={gradients.brand} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.emptyQBtn}>
                     <Text style={styles.emptyQBtnText}>Ajouter des questions</Text>
@@ -1091,6 +1096,19 @@ const createStyles = (colors: ReturnType<typeof useThemeColors>, p: Palette) =>
     manageBtnText: { fontSize: 12, fontWeight: "700", color: p.indigo },
     emptyQ: { paddingHorizontal: 16, paddingVertical: 40, alignItems: "center" },
     emptyQText: { fontSize: 14, color: p.muted, marginTop: 12 },
+    paperHint: {
+      flexDirection: "row",
+      alignItems: "flex-start",
+      gap: 8,
+      marginTop: 12,
+      padding: 10,
+      borderRadius: 10,
+      borderWidth: 1,
+      borderColor: p.infoBorder,
+      backgroundColor: p.infoBg,
+      alignSelf: "stretch",
+    },
+    paperHintText: { flex: 1, fontSize: 12, lineHeight: 17, color: p.body },
     emptyQBtn: { marginTop: 12, paddingHorizontal: 16, paddingVertical: 9, borderRadius: 12 },
     emptyQBtnText: { color: "#FFFFFF", fontWeight: "700", fontSize: 14 },
     qRow: { flexDirection: "row", alignItems: "flex-start", gap: 12, paddingHorizontal: 16, paddingVertical: 14 },
