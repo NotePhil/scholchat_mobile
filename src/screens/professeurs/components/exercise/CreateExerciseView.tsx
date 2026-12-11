@@ -6,6 +6,7 @@ import {
   Platform,
   ScrollView,
   StyleSheet,
+  Switch,
   Text,
   TextInput,
   TextInputProps,
@@ -18,7 +19,8 @@ import * as DocumentPicker from "expo-document-picker";
 import { BottomSheet, LoadingSpinner } from "../../../../components/ui";
 import { useThemeColors, gradients } from "../../../../styles/theme";
 import { useThemeStore } from "../../../../store/useThemeStore";
-import { exerciseService, matiereService, mediaService, questionService } from "../../../../services/api";
+import { exerciseProgrammerService, exerciseService, matiereService, mediaService, questionService } from "../../../../services/api";
+import { serverDateMs } from "../../../../utils/dates";
 import { useUser } from "../../../../context/UserContext";
 import { ChoixReponse, Exercise, Matiere } from "../../../../types";
 
@@ -797,6 +799,9 @@ export const CreateExerciseView = ({ onBack, onCreated, onUpdated, editingExerci
   const [loading, setLoading] = useState(editMode);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
+  const [programmationsCount, setProgrammationsCount] = useState(0);
+  const [activeProgrammationsCount, setActiveProgrammationsCount] = useState(0);
+  const [notifierEleves, setNotifierEleves] = useState(true);
   const [toast, setToast] = useState<Toast>(null);
   const toastTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const scrollRef = useRef<ScrollView>(null);
@@ -824,9 +829,23 @@ export const CreateExerciseView = ({ onBack, onCreated, onUpdated, editingExerci
     if (!exerciseId) return;
     let cancelled = false;
     setLoading(true);
-    Promise.all([exerciseService.getById(exerciseId), questionService.getByExercise(exerciseId)])
-      .then(([exo, qs]) => {
+    Promise.all([
+      exerciseService.getById(exerciseId),
+      questionService.getByExercise(exerciseId),
+      exerciseProgrammerService.getByExercise(exerciseId).catch(() => []),
+    ])
+      .then(([exo, qs, progs]) => {
         if (cancelled) return;
+        const progList = Array.isArray(progs) ? progs : [];
+        const now = Date.now();
+        const actives = progList.filter((p) => {
+          if (p.etat === "INACTIF") return false;
+          const endMs = serverDateMs(p.dateFinExoEffectif, NaN);
+          return Number.isNaN(endMs) || endMs > now;
+        });
+        setProgrammationsCount(progList.length);
+        setActiveProgrammationsCount(actives.length);
+        setNotifierEleves(actives.length > 0);
         const ids = (exo.matieres || []).map((m) => String(m.id));
         setOriginalMatiereIds(ids);
         setNom(exo.nom || "");
@@ -976,39 +995,43 @@ export const CreateExerciseView = ({ onBack, onCreated, onUpdated, editingExerci
         }
       } else {
         const id = exerciseId as string;
-        // 1. Update exercise metadata
-        await exerciseService.update(id, {
+        // Include any valid unsaved question currently typed in the builder so nothing is dropped
+        const finalQuestions = [...questions];
+        if (currentQuestion.intitule.trim()) {
+          const warn = validateQuestion(currentQuestion);
+          if (warn) {
+            showToast(warn, "warning");
+            setSaving(false);
+            return;
+          }
+          if (editingIndex !== null) finalQuestions[editingIndex] = { ...currentQuestion };
+          else finalQuestions.push({ ...currentQuestion });
+          setQuestions(finalQuestions);
+          setCurrentQuestion(emptyQuestion(currentQuestion.typeQuestion));
+          setEditingIndex(null);
+        }
+
+        const questionPayloads = finalQuestions.map((q) => ({
+          ...(q.id ? { id: q.id } : {}),
+          ...buildQuestionPayload(q),
+        }));
+
+        await exerciseService.updateComplet(id, {
           nom,
           description,
           niveau: niveau ? mapNiveauToEnum(niveau) : undefined,
           restriction: restriction || "PRIVE",
+          matiereIds,
+          questions: questionPayloads,
+          notifierEleves: activeProgrammationsCount > 0 && notifierEleves,
         });
-        // 2. Sync matières — add new, remove old
-        const toAdd = matiereIds.filter((m) => !originalMatiereIds.includes(m));
-        const toRemove = originalMatiereIds.filter((m) => !matiereIds.includes(m));
-        await Promise.allSettled([
-          ...toAdd.map((m) => exerciseService.linkToMatiere(id, m)),
-          ...toRemove.map((m) => exerciseService.unlinkFromMatiere(id, m)),
-        ]);
-        // 3. Delete removed questions
-        await Promise.allSettled(removedIds.map((qid) => questionService.remove(qid)));
-        // 4. Update existing questions / create new ones
-        const results = await Promise.allSettled(
-          questions.map((q) =>
-            q.id
-              ? questionService.update(q.id, buildQuestionUpdatePayload(q))
-              : questionService.create(id, buildQuestionPayload(q))
-          )
-        );
-        const failed = results.filter((r) => r.status === "rejected") as PromiseRejectedResult[];
-        // Server reason (e.g. no new question once students have answered the exercise).
-        const reason = failed[0]?.reason instanceof Error ? ` ${failed[0].reason.message}` : "";
+
         const msg =
-          failed.length > 0
-            ? `Exercice mis à jour, mais ${failed.length} question${failed.length > 1 ? "s n'ont" : " n'a"} pas pu être enregistrée${failed.length > 1 ? "s" : ""}.${reason}`
-            : "Exercice mis à jour avec succès";
-        if (onUpdated) onUpdated(id, msg, failed.length > 0);
-        else onCreated(msg, failed.length > 0);
+          activeProgrammationsCount > 0 && notifierEleves
+            ? "Exercice mis à jour. Les élèves n'ayant pas encore soumis ont été notifiés pour actualiser l'exercice."
+            : "Exercice mis à jour avec succès (les programmations existantes restent préservées).";
+        if (onUpdated) onUpdated(id, msg, false);
+        else onCreated(msg, false);
       }
     } catch (err) {
       const msg = err instanceof Error ? err.message : editMode ? "Erreur lors de la mise à jour" : "Erreur lors de la création";
@@ -1330,6 +1353,34 @@ export const CreateExerciseView = ({ onBack, onCreated, onUpdated, editingExerci
               </View>
             </View>
           </View>
+
+          {/* Existing programmations protection + optional student notification (edit mode) */}
+          {editMode && programmationsCount > 0 && (
+            <View style={styles.tips}>
+              <View style={styles.rowCenter}>
+                <FontAwesome5 name="info-circle" size={13} color="#2563EB" />
+                <Text style={styles.tipsTitle}>
+                  Exercice déjà programmé ({programmationsCount} programmation{programmationsCount > 1 ? "s" : ""})
+                </Text>
+              </View>
+              <Text style={styles.tipsText}>
+                Vos modifications s'appliquent aux nouvelles programmations sans jamais modifier les copies déjà rendues par les élèves.
+              </Text>
+              {activeProgrammationsCount > 0 && (
+                <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 10, marginTop: 6 }}>
+                  <Text style={[styles.tipsText, { flex: 1, fontWeight: "600" }]}>
+                    Notifier les élèves n'ayant pas encore soumis ({activeProgrammationsCount} en cours) pour qu'ils puissent actualiser
+                  </Text>
+                  <Switch
+                    value={notifierEleves}
+                    onValueChange={setNotifierEleves}
+                    trackColor={{ false: "#CBD5E1", true: "#93C5FD" }}
+                    thumbColor={notifierEleves ? "#2563EB" : "#F8FAFC"}
+                  />
+                </View>
+              )}
+            </View>
+          )}
 
           {/* Tips (create only, like web) */}
           {!editMode && (

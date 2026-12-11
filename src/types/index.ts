@@ -396,6 +396,7 @@ export interface Exercise {
   restriction?: string;
   niveau?: string; // ListeNiveau: MATERNELLE | PRIMAIRE | COLLEGE | LYCEE | UNIVERSITE | AUTRE
   redacteurId?: string;
+  version?: number;
   coursLies?: Cours[];
   matieres?: Matiere[];
   questions?: Question[];
@@ -418,6 +419,9 @@ export interface ExerciseProgramme {
   niveau?: string;
   redacteurId?: string;
   exerciseId?: string;
+  baseExerciseId?: string;
+  pendingExerciseId?: string;
+  dateDerniereModification?: string;
   programmeParId?: string;
   programmeParNom?: string;
   programmeParPrenom?: string;
@@ -489,6 +493,7 @@ export interface Participation {
   dateDebut?: string;
   dateFin?: string;
   dateSoumission?: string;
+  exerciseSnapshotId?: string;
   [key: string]: any;
 }
 

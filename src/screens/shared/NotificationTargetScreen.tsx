@@ -9,6 +9,7 @@ import { useAuthStore } from "../../store/useAuthStore";
 import { useSelectedChildStore } from "../../store/useSelectedChildStore";
 import { useUiStore } from "../../store/useUiStore";
 import { ExerciseAttemptParams, ExerciseResultParams, isSubmittedEtat } from "../../utils/devoirs";
+import { serverDateMs } from "../../utils/dates";
 import type { ExerciseProgramme, Participation, StudentProfile } from "../../types";
 import type { NotificationTargetParams } from "../../services/notificationNavigation";
 import { useT } from "../../i18n";
@@ -100,15 +101,19 @@ const NotificationTargetScreen = () => {
       if (!mountedRef.current || !learnerId) return;
 
       const etat = participation?.etatSoumission;
-      if (result || isSubmittedEtat(etat)) {
+      const effectiveExerciseId = participation?.exerciseSnapshotId || programme.exerciseId;
+      const deadlinePassed =
+        !!programme.dateFinExoEffectif && serverDateMs(programme.dateFinExoEffectif, NaN) < Date.now();
+      if (result || isSubmittedEtat(etat) || deadlinePassed) {
         const resultParams: ExerciseResultParams = {
           exerciseProgrammerId,
-          exerciseId: programme.exerciseId,
+          exerciseId: effectiveExerciseId,
           title: programme.nom,
           userId: learnerId,
           etat: etat ?? undefined,
           note: participation?.note,
           appreciation: participation?.appreciation,
+          deadline: programme.dateFinExoEffectif,
         };
         navigation.replace("ExerciseResult", resultParams);
         return;
@@ -121,7 +126,8 @@ const NotificationTargetScreen = () => {
       }
       const attemptParams: ExerciseAttemptParams = {
         exerciseProgrammerId,
-        exerciseId: programme.exerciseId,
+        exerciseId: effectiveExerciseId,
+        pendingExerciseId: programme.pendingExerciseId,
         title: programme.nom,
         description: programme.description,
         hasParticipation: !!participation,

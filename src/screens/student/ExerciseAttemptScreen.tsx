@@ -58,6 +58,10 @@ const ExerciseAttemptScreen = () => {
   const userId = params.learnerId ?? user?.userId ?? null;
   const { scrollRef, scrollToFocusedInput } = useKeyboardAwareScroll();
 
+  const [activeExerciseId, setActiveExerciseId] = useState<string | undefined>(params.exerciseId);
+  const [pendingUpdateId, setPendingUpdateId] = useState<string | undefined>(params.pendingExerciseId);
+  const [acceptingUpdate, setAcceptingUpdate] = useState(false);
+  const [updateAcceptedNotice, setUpdateAcceptedNotice] = useState(false);
   const [questions, setQuestions] = useState<Question[]>([]);
   const [answers, setAnswers] = useState<Record<string, string>>({});
   const [index, setIndex] = useState(0);
@@ -67,14 +71,54 @@ const ExerciseAttemptScreen = () => {
   const allowLeaveRef = useRef(false);
   const participationRegisteredRef = useRef(false);
 
+  // Check for pending updates published by the professor
+  useEffect(() => {
+    if (!exerciseProgrammerId) return;
+    exerciseProgrammerService
+      .getById(exerciseProgrammerId)
+      .then((prog) => {
+        if (prog?.pendingExerciseId) setPendingUpdateId(prog.pendingExerciseId);
+        if (!activeExerciseId && prog?.exerciseId) setActiveExerciseId(prog.exerciseId);
+      })
+      .catch(() => { });
+  }, [exerciseProgrammerId]);
+
+  const hasPendingUpdate =
+    !!pendingUpdateId && !!activeExerciseId && String(pendingUpdateId) !== String(activeExerciseId);
+
+  const handleAcceptUpdate = async () => {
+    if (!userId || !exerciseProgrammerId) return;
+    setAcceptingUpdate(true);
+    setError("");
+    try {
+      const updated = await participationService.acceptUpdate(exerciseProgrammerId, userId);
+      const nextId = updated?.exerciseSnapshotId || pendingUpdateId;
+      if (nextId) {
+        setIndex(0);
+        setAnswers({});
+        setActiveExerciseId(nextId);
+        setUpdateAcceptedNotice(true);
+      }
+    } catch (e) {
+      setError(e instanceof Error && e.message ? e.message : t("devoirs.attempt.loadFailed"));
+    } finally {
+      setAcceptingUpdate(false);
+    }
+  };
+
   useEffect(() => {
     let cancelled = false;
     const load = async () => {
       setLoading(true);
       setError("");
       try {
-        let exerciseId = params.exerciseId;
-        if (!exerciseId) exerciseId = (await exerciseProgrammerService.getById(exerciseProgrammerId)).exerciseId;
+        let exerciseId = activeExerciseId;
+        if (!exerciseId) {
+          const prog = await exerciseProgrammerService.getById(exerciseProgrammerId);
+          exerciseId = prog.exerciseId;
+          if (!cancelled && prog.pendingExerciseId) setPendingUpdateId(prog.pendingExerciseId);
+          if (!cancelled && exerciseId) setActiveExerciseId(exerciseId);
+        }
         const qs = exerciseId ? await questionService.getByExercise(exerciseId) : [];
         if (!cancelled) {
           setQuestions(qs ?? []);
@@ -96,7 +140,7 @@ const ExerciseAttemptScreen = () => {
       cancelled = true;
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [exerciseProgrammerId, params.exerciseId]);
+  }, [exerciseProgrammerId, activeExerciseId]);
 
   // Register / refresh the participation as EN_COURS once questions are loaded (web does the same).
   useEffect(() => {
@@ -104,12 +148,12 @@ const ExerciseAttemptScreen = () => {
     participationRegisteredRef.current = true;
     const payload = { utilisateurId: userId, exerciseProgrammerId, etatSoumission: "EN_COURS" };
     if (params.hasParticipation) {
-      participationService.update(payload).catch(() => {});
+      participationService.update(payload).catch(() => { });
     } else {
       participationService
         .start({ ...payload, dateDebut: new Date().toISOString() })
         // Already exists (e.g. created from another device): keep it EN_COURS.
-        .catch(() => participationService.update(payload).catch(() => {}));
+        .catch(() => participationService.update(payload).catch(() => { }));
     }
   }, [userId, loading, questions.length, exerciseProgrammerId, params.hasParticipation]);
 
@@ -258,6 +302,34 @@ const ExerciseAttemptScreen = () => {
               </View>
             ) : null}
 
+            {hasPendingUpdate ? (
+              <View style={styles.updateBanner}>
+                <View style={styles.updateBannerRow}>
+                  <FontAwesome5 name="sync-alt" size={12} color={colors.primary} />
+                  <Text style={styles.updateBannerText}>{t("devoirs.updatedByTeacher")}</Text>
+                </View>
+                <TouchableOpacity
+                  style={[styles.updateAcceptBtn, acceptingUpdate && styles.disabled]}
+                  onPress={handleAcceptUpdate}
+                  disabled={acceptingUpdate}
+                >
+                  {acceptingUpdate ? (
+                    <ActivityIndicator size="small" color="#FFFFFF" />
+                  ) : (
+                    <FontAwesome5 name="check" size={11} color="#FFFFFF" />
+                  )}
+                  <Text style={styles.updateAcceptText}>
+                    {acceptingUpdate ? t("devoirs.acceptingUpdate") : t("devoirs.acceptUpdate")}
+                  </Text>
+                </TouchableOpacity>
+              </View>
+            ) : updateAcceptedNotice ? (
+              <View style={styles.updateDoneBox}>
+                <FontAwesome5 name="check-circle" size={12} color={colors.successText} />
+                <Text style={styles.updateDoneText}>{t("devoirs.updateAccepted")}</Text>
+              </View>
+            ) : null}
+
             {error ? <ErrorBanner text={error} styles={styles} colors={colors} /> : null}
 
             <Text style={styles.questionOf}>{t("devoirs.attempt.questionOf", { index: index + 1, total })}</Text>
@@ -390,9 +462,9 @@ const AnswerInput = ({ question, value, onChange, onFocus, styles, colors }: Ans
       choices.length > 0
         ? choices.map((c) => ({ id: c.id ?? c.texte, label: c.texte }))
         : [
-            { id: "Vrai", label: t("devoirs.attempt.true") },
-            { id: "Faux", label: t("devoirs.attempt.false") },
-          ];
+          { id: "Vrai", label: t("devoirs.attempt.true") },
+          { id: "Faux", label: t("devoirs.attempt.false") },
+        ];
     return (
       <View style={styles.tfRow}>
         {options.map((o) => {
@@ -521,6 +593,40 @@ const createStyles = (colors: Colors) =>
       marginBottom: spacing.md,
     },
     onBehalfText: { ...typography.caption, color: colors.warningText, flex: 1 },
+    updateBanner: {
+      padding: spacing.sm,
+      borderRadius: radius.sm,
+      borderWidth: 1,
+      borderColor: colors.primaryMid,
+      backgroundColor: colors.primaryLight,
+      marginBottom: spacing.md,
+      gap: spacing.xs,
+    },
+    updateBannerRow: { flexDirection: "row", alignItems: "center", gap: 6 },
+    updateBannerText: { ...typography.captionBold, color: colors.primaryText, flex: 1 },
+    updateAcceptBtn: {
+      flexDirection: "row",
+      alignItems: "center",
+      alignSelf: "flex-start",
+      gap: 6,
+      paddingHorizontal: spacing.md,
+      paddingVertical: 7,
+      borderRadius: radius.sm,
+      backgroundColor: colors.primary,
+    },
+    updateAcceptText: { ...typography.captionBold, color: "#FFFFFF" },
+    updateDoneBox: {
+      flexDirection: "row",
+      alignItems: "center",
+      gap: spacing.sm,
+      padding: spacing.sm,
+      borderRadius: radius.sm,
+      borderWidth: 1,
+      borderColor: colors.success,
+      backgroundColor: colors.successLight,
+      marginBottom: spacing.md,
+    },
+    updateDoneText: { ...typography.caption, color: colors.successText, flex: 1 },
     questionOf: { ...typography.captionBold, color: colors.text, textAlign: "center", marginBottom: spacing.sm },
     card: { backgroundColor: colors.surface, borderRadius: radius.md, borderWidth: 1, borderColor: colors.border, padding: spacing.md, ...shadow.card },
     cardAnswered: { borderColor: colors.primaryMid },

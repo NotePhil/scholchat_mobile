@@ -9,11 +9,12 @@ import { exerciseProgrammerService, participationService, questionService, repon
 import { Participation, Question, Reponse } from "../../types";
 import { useUser } from "../../context/UserContext";
 import { useT } from "../../i18n";
-import { formatDate } from "../../utils/dates";
+import { formatDate, serverDateMs } from "../../utils/dates";
 import {
   DEVOIR_STATUS_KEY,
   ExerciseResultParams,
   QUESTION_TYPE_KEY,
+  expectedAnswerText,
   fmtPoints,
   isGradedEtat,
   questionEarned,
@@ -43,6 +44,7 @@ const ExerciseResultScreen = () => {
   const [questions, setQuestions] = useState<Question[]>([]);
   const [answers, setAnswers] = useState<Record<string, Reponse>>({});
   const [participation, setParticipation] = useState<Participation | null>(null);
+  const [resolvedDeadline, setResolvedDeadline] = useState<string | undefined>(params.deadline);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState("");
@@ -52,13 +54,17 @@ const ExerciseResultScreen = () => {
       if (isRefresh) setRefreshing(true);
       setError("");
       try {
-        let exerciseId = params.exerciseId;
-        if (!exerciseId) exerciseId = (await exerciseProgrammerService.getById(params.exerciseProgrammerId)).exerciseId;
-        const [qs, mine, parts] = await Promise.all([
-          exerciseId ? questionService.getByExercise(exerciseId) : Promise.resolve([] as Question[]),
-          reponseService.getByUser(params.userId).catch(() => [] as Reponse[]),
+        const [prog, parts, mine] = await Promise.all([
+          params.exerciseProgrammerId
+            ? exerciseProgrammerService.getById(params.exerciseProgrammerId).catch(() => null)
+            : Promise.resolve(null),
           participationService.getByUser(params.userId).catch(() => [] as Participation[]),
+          reponseService.getByUser(params.userId).catch(() => [] as Reponse[]),
         ]);
+        const myPart = parts.find((p) => p.exerciseProgrammerId === params.exerciseProgrammerId) ?? null;
+        if (prog?.dateFinExoEffectif) setResolvedDeadline(prog.dateFinExoEffectif);
+        const exerciseId = myPart?.exerciseSnapshotId || params.exerciseId || prog?.exerciseId;
+        const qs = exerciseId ? await questionService.getByExercise(exerciseId) : [];
         const ids = new Set(qs.map((q) => q.id));
         const byQuestion: Record<string, Reponse> = {};
         mine.forEach((r) => {
@@ -66,7 +72,7 @@ const ExerciseResultScreen = () => {
         });
         setQuestions(qs);
         setAnswers(byQuestion);
-        setParticipation(parts.find((p) => p.exerciseProgrammerId === params.exerciseProgrammerId) ?? null);
+        setParticipation(myPart);
       } catch {
         setError(t("devoirs.result.loadFailed"));
       } finally {
@@ -84,6 +90,9 @@ const ExerciseResultScreen = () => {
 
   const etat = participation?.etatSoumission ?? params.etat;
   const graded = isGradedEtat(etat);
+  const deadlinePassed = !!resolvedDeadline && serverDateMs(resolvedDeadline, NaN) < Date.now();
+  // Show the professor's expected answers once graded OR once the exercise deadline has passed.
+  const canShowExpected = graded || deadlinePassed;
   const note = participation?.note ?? params.note;
   const appreciation = participation?.appreciation ?? params.appreciation;
   const submittedAt = participation?.dateFin ?? participation?.dateSoumission;
@@ -150,10 +159,19 @@ const ExerciseResultScreen = () => {
               ) : null}
               {appreciation ? <Text style={styles.gradeAppreciation}>"{appreciation}"</Text> : null}
             </View>
+          ) : !graded && deadlinePassed && !etat ? (
+            <View style={styles.expectedNoticeBox}>
+              <FontAwesome5 name="graduation-cap" size={13} color={colors.successText} />
+              <Text style={styles.expectedNoticeText}>{t("devoirs.result.deadlineExpiredAnswersHint")}</Text>
+            </View>
           ) : !graded && etat ? (
             <View style={styles.pendingBox}>
               <FontAwesome5 name="clock" size={13} color={colors.warningText} />
-              <Text style={styles.pendingText}>{t("devoirs.pendingCorrection")}</Text>
+              <Text style={styles.pendingText}>
+                {deadlinePassed
+                  ? `${t("devoirs.pendingCorrection")} · ${t("devoirs.result.deadlineExpiredAnswersHint")}`
+                  : `${t("devoirs.pendingCorrection")} · ${t("devoirs.result.answersLockedHint")}`}
+              </Text>
             </View>
           ) : null}
           {submittedAt ? <Text style={[styles.muted, styles.submittedAt]}>{t("devoirs.result.submittedOn", { date: formatDate(submittedAt, { day: "2-digit", month: "short", year: "numeric" }) })}</Text> : null}
@@ -205,10 +223,22 @@ const ExerciseResultScreen = () => {
 
                 <QuestionMediaList medias={questionMedias(q)} />
 
-                <Text style={styles.label}>{t("devoirs.result.yourAnswer")}</Text>
+                <Text style={styles.label}>
+                  {isOwn ? t("devoirs.result.yourAnswer") : t("devoirs.result.childAnswer")}
+                </Text>
                 <View style={styles.answerBox}>
                   <Text style={answerText ? styles.answerText : styles.muted}>{answerText || t("devoirs.result.noAnswer")}</Text>
                 </View>
+
+                {canShowExpected && expectedAnswerText(q) ? (
+                  <View style={styles.expectedBox}>
+                    <View style={styles.expectedHeader}>
+                      <FontAwesome5 name="graduation-cap" size={12} color={colors.successText} />
+                      <Text style={styles.expectedLabel}>{t("devoirs.result.expectedAnswer")}</Text>
+                    </View>
+                    <Text style={styles.expectedText}>{expectedAnswerText(q)}</Text>
+                  </View>
+                ) : null}
 
                 {graded ? (
                   <View style={styles.feedback}>
@@ -227,11 +257,11 @@ const ExerciseResultScreen = () => {
                     ) : null}
                     {r?.appreciation ? <Text style={styles.qAppreciation}>"{r.appreciation}"</Text> : null}
                   </View>
-                ) : (
+                ) : !deadlinePassed ? (
                   <View style={styles.feedback}>
                     <Badge label={t("devoirs.result.awaiting")} tone="warning" />
                   </View>
-                )}
+                ) : null}
               </View>
             );
           })}
@@ -299,6 +329,30 @@ const createStyles = (colors: ReturnType<typeof useThemeColors>) =>
     label: { ...typography.captionBold, color: colors.textMuted, marginBottom: spacing.xs },
     answerBox: { padding: spacing.md, borderRadius: radius.sm, backgroundColor: colors.surfaceElevated },
     answerText: { ...typography.body, color: colors.text },
+    expectedNoticeBox: {
+      flexDirection: "row",
+      alignItems: "center",
+      gap: spacing.sm,
+      padding: spacing.md,
+      borderRadius: radius.md,
+      borderWidth: 1,
+      borderColor: colors.success,
+      backgroundColor: colors.successLight,
+      marginBottom: spacing.md,
+    },
+    expectedNoticeText: { ...typography.caption, color: colors.successText, flex: 1 },
+    expectedBox: {
+      marginTop: spacing.sm,
+      padding: spacing.md,
+      borderRadius: radius.sm,
+      backgroundColor: colors.successLight,
+      borderWidth: 1,
+      borderColor: colors.success,
+      gap: 4,
+    },
+    expectedHeader: { flexDirection: "row", alignItems: "center", gap: 6 },
+    expectedLabel: { ...typography.captionBold, color: colors.successText },
+    expectedText: { ...typography.body, color: colors.successText },
     feedback: { marginTop: spacing.sm, gap: spacing.xs, alignItems: "flex-start" },
     verdictRow: { flexDirection: "row", alignItems: "center", gap: spacing.xs },
     verdictText: { ...typography.captionBold },

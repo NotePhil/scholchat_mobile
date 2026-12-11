@@ -1,11 +1,12 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { RefreshControl, ScrollView, StyleSheet, Text, TouchableOpacity, View } from "react-native";
+import { Alert, RefreshControl, ScrollView, StyleSheet, Text, TouchableOpacity, View } from "react-native";
 import { useNavigation } from "@react-navigation/native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { FontAwesome5 } from "@expo/vector-icons";
 import { EmptyState, LoadingSpinner } from "../../components/ui";
 import { CollapsibleHeader, CountPill } from "../../components/common/LearningUI";
 import { radius, spacing, typography, useThemeColors } from "../../styles/theme";
+import { participationService } from "../../services/api";
 import { ClassEntity } from "../../types";
 import { useT } from "../../i18n";
 import { DevoirItem, loadDevoirs } from "../../utils/devoirs";
@@ -83,6 +84,7 @@ const DevoirsBody = ({
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [refreshing, setRefreshing] = useState(false);
+  const [acceptingId, setAcceptingId] = useState<string | null>(null);
   const [filter, setFilter] = useState<FilterId>("all");
   /** Collapsed groups ("c:<classId>" / "k:<classId>:<courseId>"); everything is open by default. */
   const [collapsed, setCollapsed] = useState<Record<string, boolean>>({});
@@ -131,6 +133,20 @@ const DevoirsBody = ({
   const refresh = () => {
     if (onRefreshClasses) onRefreshClasses();
     else load("refresh");
+  };
+
+  const handleAcceptUpdate = async (d: DevoirItem) => {
+    if (!userId || !d.programme?.id) return;
+    setAcceptingId(d.programme.id);
+    try {
+      await participationService.acceptUpdate(d.programme.id, userId);
+      Alert.alert(t("devoirs.acceptUpdate"), t("devoirs.updateAccepted"));
+      await load("refresh");
+    } catch (e) {
+      Alert.alert(t("common.error"), e instanceof Error ? e.message : t("devoirs.loadError"));
+    } finally {
+      setAcceptingId(null);
+    }
   };
 
   const counts = useMemo(() => {
@@ -255,6 +271,8 @@ const DevoirsBody = ({
                             learnerName={learnerName}
                             onAttempt={openAttempt}
                             onResult={openResult}
+                            onAcceptUpdate={handleAcceptUpdate}
+                            acceptingUpdate={acceptingId === d.programme.id}
                           />
                         ))
                       : null}

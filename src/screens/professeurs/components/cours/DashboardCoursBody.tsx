@@ -20,9 +20,10 @@ import { classService } from "../../../../services/classService";
 import { BottomSheet, LoadingSpinner } from "../../../../components/ui";
 import { useThemeColors, gradients, shadow, chipTone } from "../../../../styles/theme";
 import { useThemeStore } from "../../../../store/useThemeStore";
-import { ClassEntity } from "../../../../types";
+import { ClassEntity, CoursProgramme } from "../../../../types";
 import { CoursProgrammerScreen } from "./CoursProgrammerScreen";
 import CourseDetailView from "./CourseDetailView";
+import ProgrammedCoursesOverview from "./ProgrammedCoursesOverview";
 import { useNavigation } from "@react-navigation/native";
 import { useUiStore } from "../../../../store/useUiStore";
 import { useMountedRef } from "../../../../hooks/useMountedRef";
@@ -83,6 +84,8 @@ export interface Cours {
 interface DashboardCoursBodyProps {
   onNavigateToCreate: () => void;
   onEditCours: (cours: Cours) => void;
+  onBack?: () => void;
+  initialTab?: "library" | "programmed";
 }
 
 const matiereName = (m: any): string => (typeof m === "string" ? m : m?.nom ?? "");
@@ -123,12 +126,12 @@ const getInitials = (title: string): string =>
 const formatDate = (d?: string | null) =>
   d
     ? formatServerDateTime(d, {
-        day: "2-digit",
-        month: "2-digit",
-        year: "numeric",
-        hour: "2-digit",
-        minute: "2-digit",
-      })
+      day: "2-digit",
+      month: "2-digit",
+      year: "numeric",
+      hour: "2-digit",
+      minute: "2-digit",
+    })
     : "Non défini";
 
 const className = (c: ClassEntity) => c.nom || (c as any).name || (c as any).titre || `Classe ${c.id}`;
@@ -197,7 +200,7 @@ const SelectPill = ({
   );
 };
 
-const DashboardCoursBody = ({ onNavigateToCreate, onEditCours }: DashboardCoursBodyProps) => {
+const DashboardCoursBody = ({ onNavigateToCreate, onEditCours, onBack, initialTab = "library" }: DashboardCoursBodyProps) => {
   const { user } = useUser();
   const { t } = useT();
   const themeColors = useThemeColors();
@@ -210,8 +213,13 @@ const DashboardCoursBody = ({ onNavigateToCreate, onEditCours }: DashboardCoursB
   const [layout, setLayout] = useState<"grid" | "table">("grid");
   type CoursViewMode = "list" | "detail" | "schedule";
   const [viewMode, setViewMode] = useState<CoursViewMode>("list");
-  // Class pre-selected when the programming form is opened from the "Programmer un cours" shortcut
+  /** "library" = professor's courses bank; "programmed" = scheduled courses by class. */
+  const [listTab, setListTab] = useState<"library" | "programmed">(initialTab);
+  const [programmedRefresh, setProgrammedRefresh] = useState(0);
+  const [programmedCount, setProgrammedCount] = useState<number | null>(null);
+  // Class pre-selected when the programming form is opened from a shortcut
   const [scheduleClasseId, setScheduleClasseId] = useState<string | null>(null);
+  const [editingScheduled, setEditingScheduled] = useState<CoursProgramme | null>(null);
   const [selectedCours, setSelectedCours] = useState<Cours | null>(null);
   const [isFabOpen, setIsFabOpen] = useState(false);
   const [isFabMenuMounted, setIsFabMenuMounted] = useState(false);
@@ -265,8 +273,26 @@ const DashboardCoursBody = ({ onNavigateToCreate, onEditCours }: DashboardCoursB
   }, [user?.userId]);
 
   useEffect(() => {
+    setListTab(initialTab);
+  }, [initialTab]);
+
+  useEffect(() => {
     loadCours("");
     loadClasses();
+    // Pre-fetch scheduled courses count for the tab pill
+    if (user?.userId) {
+      Promise.allSettled([
+        coursProgrammerService.getAccessible(user.userId),
+        coursProgrammerService.getByProfessor(user.userId),
+      ])
+        .then(([accRes, ownRes]) => {
+          const acc = accRes.status === "fulfilled" ? accRes.value || [] : [];
+          const own = ownRes.status === "fulfilled" ? ownRes.value || [] : [];
+          const ids = new Set([...acc, ...own].map((x) => x?.id).filter(Boolean));
+          setProgrammedCount(ids.size);
+        })
+        .catch(() => { });
+    }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [user?.userId]);
 
@@ -391,16 +417,48 @@ const DashboardCoursBody = ({ onNavigateToCreate, onEditCours }: DashboardCoursB
   const handleProgramCours = () => {
     closeFab();
     setSelectedCours(null);
+    setEditingScheduled(null);
+    setScheduleClasseId(null);
     setViewMode("schedule");
   };
 
-  // Android Back: course detail → course list (the scheduling view handles its own Back).
+  const handleScheduleForClass = (classId?: string) => {
+    closeFab();
+    setSelectedCours(null);
+    setEditingScheduled(null);
+    setScheduleClasseId(classId ?? "");
+    setViewMode("schedule");
+  };
+
+  const handleEditScheduled = (item: CoursProgramme) => {
+    closeFab();
+    setSelectedCours(null);
+    setScheduleClasseId(null);
+    setEditingScheduled(item);
+    setViewMode("schedule");
+  };
+
+  const handleHeaderBack = () => {
+    if (listTab === "programmed") {
+      setListTab("library");
+      return;
+    }
+    onBack?.();
+  };
+
+  // Android Back: course detail → course list; programmed tab → library; else parent onBack.
   useHardwareBack(
     () => {
-      setSelectedCours(null);
-      setViewMode("list");
+      if (viewMode === "detail") {
+        setSelectedCours(null);
+        setViewMode("list");
+      } else if (listTab === "programmed") {
+        setListTab("library");
+      } else {
+        onBack?.();
+      }
     },
-    viewMode === "detail"
+    viewMode === "detail" || (viewMode === "list" && (listTab === "programmed" || !!onBack))
   );
 
   if (openingCourse) {
@@ -435,19 +493,30 @@ const DashboardCoursBody = ({ onNavigateToCreate, onEditCours }: DashboardCoursB
   if (viewMode === "schedule") {
     return (
       <CoursProgrammerScreen
-        key={scheduleClasseId === null ? "schedule" : `schedule-${scheduleClasseId}`}
+        key={
+          editingScheduled
+            ? `edit-${editingScheduled.id}`
+            : scheduleClasseId === null
+              ? "schedule"
+              : `schedule-${scheduleClasseId}`
+        }
         coursList={cours}
         // Set when opened from a specific course (card or detail view), so
         // the form opens with that course already selected.
         initialCoursId={selectedCours?.id ?? null}
-        initialView={scheduleClasseId !== null ? "form" : "list"}
+        initialView={editingScheduled || scheduleClasseId !== null ? "form" : "list"}
         initialClasseId={scheduleClasseId || null}
+        initialEditItem={editingScheduled}
         onClose={() => {
           setSelectedCours(null);
           setScheduleClasseId(null);
+          setEditingScheduled(null);
           setViewMode("list");
         }}
-        onScheduled={() => loadCours()}
+        onScheduled={() => {
+          loadCours();
+          setProgrammedRefresh((n) => n + 1);
+        }}
       />
     );
   }
@@ -475,6 +544,7 @@ const DashboardCoursBody = ({ onNavigateToCreate, onEditCours }: DashboardCoursB
   const handleRefresh = async () => {
     setRefreshing(true);
     await loadCours();
+    setProgrammedRefresh((n) => n + 1);
     setRefreshing(false);
   };
 
@@ -519,226 +589,303 @@ const DashboardCoursBody = ({ onNavigateToCreate, onEditCours }: DashboardCoursB
         keyboardShouldPersistTaps="handled"
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={handleRefresh} tintColor="#4F46E5" />}
       >
-        {/* ── Header ──────────────────────────────────────────────────── */}
-        <View style={coursStyles.pageHeader}>
-          <LinearGradient colors={gradients.brand} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={coursStyles.headerIcon}>
-            <FontAwesome5 name="book-open" size={15} color="#FFFFFF" />
-          </LinearGradient>
-          <View style={{ flex: 1, minWidth: 0 }}>
-            <Text style={coursStyles.pageTitle}>Mes Cours</Text>
-            <Text style={coursStyles.pageSubtitle}>Gérez vos cours et suivez vos programmes d'enseignement</Text>
-          </View>
-        </View>
-
-        {error ? (
-          <View style={coursStyles.errorBox}>
-            <FontAwesome5 name="exclamation-circle" size={14} color="#EF4444" />
-            <Text style={coursStyles.errorText}>{error}</Text>
-            <TouchableOpacity hitSlop={10} accessibilityRole="button" accessibilityLabel={translate('a11y.dismiss')} onPress={() => setError("")}>
-              <FontAwesome5 name="times" size={12} color="#F87171" />
-            </TouchableOpacity>
-          </View>
-        ) : null}
-
-        {filterClassId && filterClassName ? (
-          <View style={coursStyles.classBanner}>
-            <FontAwesome5 name="book-open" size={13} color="#3B82F6" />
-            <Text style={coursStyles.classBannerText} numberOfLines={1}>
-              Cours de la classe : <Text style={{ fontWeight: "800" }}>{filterClassName}</Text>
-            </Text>
-            <TouchableOpacity hitSlop={10} accessibilityRole="button" accessibilityLabel={translate('a11y.remove')} onPress={() => handleClassFilterChange("")}>
-              <FontAwesome5 name="times" size={12} color="#60A5FA" />
-            </TouchableOpacity>
-          </View>
-        ) : null}
-
-        {/* ── Toolbar ─────────────────────────────────────────────────── */}
-        <View style={coursStyles.toolbar}>
-          {/* Row 1: search + Nouveau */}
-          <View style={coursStyles.toolbarRow}>
-            <View style={coursStyles.searchBox}>
-              <FontAwesome5 name="search" size={13} color={muted} />
-              <TextInput
-                style={coursStyles.searchInput}
-                placeholder="Rechercher un cours..."
-                value={searchTerm}
-                onChangeText={setSearchTerm}
-                placeholderTextColor="#94A3B8"
-              />
-              {searchTerm.length > 0 && (
-                <TouchableOpacity hitSlop={10} accessibilityRole="button" accessibilityLabel={translate('a11y.clear')} onPress={() => setSearchTerm("")}>
-                  <FontAwesome5 name="times-circle" size={14} color={muted} />
-                </TouchableOpacity>
-              )}
-            </View>
-            <TouchableOpacity onPress={handleCreateCours} activeOpacity={0.85}>
-              <LinearGradient colors={gradients.brand} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={coursStyles.newBtn}>
-                <FontAwesome5 name="plus" size={13} color="#FFFFFF" />
-                <Text style={coursStyles.newBtnText}>Nouveau</Text>
-              </LinearGradient>
-            </TouchableOpacity>
-          </View>
-
-          {/* Row 2: filters + layout toggle */}
-          <View style={coursStyles.toolbarRow}>
-            <SelectPill
-              icon="filter"
-              value={filterStatus}
-              options={STATUS_OPTIONS}
-              onChange={setFilterStatus}
-              title="Statut"
-              styles={coursStyles}
-              muted={muted}
-            />
-            {professorClasses.length > 0 && (
-              <SelectPill
-                icon="book-open"
-                value={filterClassId}
-                options={[
-                  { value: "", label: "Toutes les classes" },
-                  ...professorClasses.map((c) => ({ value: String(c.id), label: className(c) })),
-                ]}
-                onChange={handleClassFilterChange}
-                title="Classe"
-                styles={coursStyles}
-                muted={muted}
-              />
-            )}
-            <View style={coursStyles.toggleWrap}>
-              {(["grid", "table"] as const).map((m) => (
-                <TouchableOpacity hitSlop={10}
-                  key={m}
-                  style={[coursStyles.toggleBtn, layout === m && coursStyles.toggleBtnActive]}
-                  onPress={() => setLayout(m)}
+        {/* ── Professor Gradient Hero Header (matching Gestion des Exercices) ── */}
+        <View style={coursStyles.headerWrap}>
+          <LinearGradient colors={gradients.navy} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={coursStyles.headerBand}>
+            <View style={coursStyles.headerRow}>
+              {onBack || listTab === "programmed" ? (
+                <TouchableOpacity
+                  hitSlop={10}
+                  style={coursStyles.heroBackBtn}
+                  onPress={handleHeaderBack}
+                  accessibilityRole="button"
+                  accessibilityLabel={translate("common.back")}
                 >
-                  <FontAwesome5 name={m === "grid" ? "th" : "list"} size={13} color={layout === m ? "#4F46E5" : "#64748B"} />
+                  <FontAwesome5 name="arrow-left" size={14} color="#FFFFFF" />
                 </TouchableOpacity>
-              ))}
+              ) : null}
+              <View style={coursStyles.heroIconBox}>
+                <FontAwesome5 name="book-open" size={16} color="#FFFFFF" />
+              </View>
+              <View style={{ flex: 1, minWidth: 0 }}>
+                <Text style={coursStyles.heroTitle} numberOfLines={1}>
+                  Gestion des Cours
+                </Text>
+                <Text style={coursStyles.heroSub}>
+                  Créez, gérez et programmez des cours pour vos classes
+                </Text>
+              </View>
             </View>
-          </View>
-
-          {/* Row 3 (wraps on web at phone width): schedule + refresh */}
-          <View style={coursStyles.toolbarRow}>
-            <TouchableOpacity style={coursStyles.scheduleBtn} onPress={handleProgramCours} accessibilityRole="button" activeOpacity={0.85}>
-              <FontAwesome5 name="calendar-alt" size={14} color="#4F46E5" />
-              <Text style={coursStyles.scheduleBtnText} numberOfLines={1}>Programmer un cours</Text>
-            </TouchableOpacity>
-            <TouchableOpacity hitSlop={10} style={coursStyles.refreshBtn} onPress={() => loadCours()} disabled={loading} accessibilityLabel="Actualiser">
-              <FontAwesome5 name="sync-alt" size={14} color="#64748B" />
-            </TouchableOpacity>
-          </View>
+            <View style={coursStyles.headerActions}>
+              <TouchableOpacity style={coursStyles.heroPrimaryBtn} onPress={handleCreateCours} activeOpacity={0.85}>
+                <FontAwesome5 name="plus" size={12} color="#1A3A5C" />
+                <Text style={coursStyles.heroPrimaryBtnText}>Nouveau cours</Text>
+              </TouchableOpacity>
+              <TouchableOpacity
+                style={coursStyles.heroSecondaryBtn}
+                onPress={handleProgramCours}
+                activeOpacity={0.85}
+              >
+                <FontAwesome5 name="calendar-plus" size={12} color="#FFFFFF" />
+                <Text style={coursStyles.heroSecondaryBtnText}>Programmer</Text>
+              </TouchableOpacity>
+            </View>
+          </LinearGradient>
         </View>
 
-        {loading && cours.length === 0 ? <LoadingSpinner label="Chargement des cours..." /> : null}
-
-        {/* ── Courses ─────────────────────────────────────────────────── */}
-        {layout === "grid" ? (
-          <View style={{ gap: 12 }}>
-            {filteredCours.map((item) => {
-              const st = statusOf(item.etat);
-              return (
-                <View key={item.id} style={coursStyles.card}>
-                  <View style={coursStyles.cardHeader}>
-                    <View>
-                      <LinearGradient colors={gradients.brand} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={coursStyles.avatar}>
-                        <Text style={coursStyles.avatarText}>{getInitials(item.titre)}</Text>
-                      </LinearGradient>
-                      <View style={coursStyles.statusIcon}>
-                        <FontAwesome5 name={st.icon as any} size={13} color={st.iconColor} solid />
-                      </View>
-                    </View>
-                    <View style={{ flex: 1, minWidth: 0 }}>
-                      <Text style={coursStyles.cardTitle}>{item.titre}</Text>
-                      <Text style={coursStyles.cardSubject} numberOfLines={1}>{subjectLabel(item)}</Text>
-                    </View>
+        {/* ── Library / Programmed Segmented Switch (matching DashboardExercisesBody) ── */}
+        <View style={coursStyles.segment}>
+          {(["library", "programmed"] as const).map((k) => {
+            const on = listTab === k;
+            const badgeVal = k === "library" ? cours.length : programmedCount;
+            return (
+              <TouchableOpacity
+                key={k}
+                style={[coursStyles.segmentBtn, on && coursStyles.segmentBtnOn]}
+                onPress={() => setListTab(k)}
+                activeOpacity={0.85}
+                accessibilityRole="tab"
+                accessibilityState={{ selected: on }}
+              >
+                <FontAwesome5 name={k === "library" ? "book-open" : "calendar-check"} size={12} color={on ? "#FFFFFF" : muted} />
+                <Text style={[coursStyles.segmentText, on && { color: "#FFFFFF" }]} numberOfLines={1}>
+                  {k === "library" ? t("learning.prof.courses.tabLibrary") : t("learning.prof.courses.tabProgrammed")}
+                </Text>
+                {badgeVal !== null ? (
+                  <View style={[coursStyles.segmentPill, on && coursStyles.segmentPillOn]}>
+                    <Text style={[coursStyles.segmentPillText, on && { color: "#FFFFFF" }]}>{badgeVal}</Text>
                   </View>
+                ) : null}
+              </TouchableOpacity>
+            );
+          })}
+        </View>
 
-                  <View style={[coursStyles.badge, chipTone(st.bg, st.border, st.color, isDark).box]}>
-                    <Text style={[coursStyles.badgeText, { color: chipTone(st.bg, st.border, st.color, isDark).text }]}>{st.text}</Text>
-                  </View>
+        {listTab === "programmed" ? (
+          <ProgrammedCoursesOverview
+            classes={professorClasses}
+            classesLoading={loading && professorClasses.length === 0}
+            coursList={cours}
+            onSchedule={handleScheduleForClass}
+            onEditScheduled={handleEditScheduled}
+            onCountChange={setProgrammedCount}
+            refreshKey={programmedRefresh}
+          />
+        ) : null}
 
-                  <Text style={coursStyles.cardDescription} numberOfLines={2}>
-                    {item.description || "Aucune description disponible"}
-                  </Text>
+        {listTab !== "library" ? null : (
+          <>
+            {error ? (
+              <View style={coursStyles.errorBox}>
+                <FontAwesome5 name="exclamation-circle" size={14} color="#EF4444" />
+                <Text style={coursStyles.errorText}>{error}</Text>
+                <TouchableOpacity hitSlop={10} accessibilityRole="button" accessibilityLabel={translate('a11y.dismiss')} onPress={() => setError("")}>
+                  <FontAwesome5 name="times" size={12} color="#F87171" />
+                </TouchableOpacity>
+              </View>
+            ) : null}
 
-                  <View style={{ gap: 8, marginBottom: 16 }}>
-                    <View style={coursStyles.metaRow}>
-                      <FontAwesome5 name="calendar-alt" size={13} color="#94A3B8" style={coursStyles.metaIcon} />
-                      <Text style={coursStyles.metaText}>Début: {formatDate(item.dateHeureDebut)}</Text>
-                    </View>
-                    <View style={coursStyles.metaRow}>
-                      <FontAwesome5 name="clock" size={13} color="#94A3B8" style={coursStyles.metaIcon} />
-                      <Text style={coursStyles.metaText}>Fin: {formatDate(item.dateHeureFin)}</Text>
-                    </View>
-                    {item.lieu ? (
-                      <View style={coursStyles.metaRow}>
-                        <FontAwesome5 name="users" size={13} color="#94A3B8" style={coursStyles.metaIcon} />
-                        <Text style={coursStyles.metaText} numberOfLines={1}>{item.lieu}</Text>
-                      </View>
-                    ) : null}
-                  </View>
+            {filterClassId && filterClassName ? (
+              <View style={coursStyles.classBanner}>
+                <FontAwesome5 name="book-open" size={13} color="#3B82F6" />
+                <Text style={coursStyles.classBannerText} numberOfLines={1}>
+                  Cours de la classe : <Text style={{ fontWeight: "800" }}>{filterClassName}</Text>
+                </Text>
+                <TouchableOpacity hitSlop={10} accessibilityRole="button" accessibilityLabel={translate('a11y.remove')} onPress={() => handleClassFilterChange("")}>
+                  <FontAwesome5 name="times" size={12} color="#60A5FA" />
+                </TouchableOpacity>
+              </View>
+            ) : null}
 
-                  <View style={coursStyles.cardFooter}>
-                    <ActionButtons item={item} />
-                  </View>
+            {/* ── Toolbar ─────────────────────────────────────────────────── */}
+            <View style={coursStyles.toolbar}>
+              {/* Row 1: search + Nouveau */}
+              <View style={coursStyles.toolbarRow}>
+                <View style={coursStyles.searchBox}>
+                  <FontAwesome5 name="search" size={13} color={muted} />
+                  <TextInput
+                    style={coursStyles.searchInput}
+                    placeholder="Rechercher un cours..."
+                    value={searchTerm}
+                    onChangeText={setSearchTerm}
+                    placeholderTextColor="#94A3B8"
+                  />
+                  {searchTerm.length > 0 && (
+                    <TouchableOpacity hitSlop={10} accessibilityRole="button" accessibilityLabel={translate('a11y.clear')} onPress={() => setSearchTerm("")}>
+                      <FontAwesome5 name="times-circle" size={14} color={muted} />
+                    </TouchableOpacity>
+                  )}
                 </View>
-              );
-            })}
-          </View>
-        ) : (
-          filteredCours.length > 0 && (
-            <View style={coursStyles.tableCard}>
-              {filteredCours.map((item, i) => {
-                const st = statusOf(item.etat);
-                return (
-                  <View key={item.id} style={[coursStyles.tableRow, i > 0 && coursStyles.tableRowBorder]}>
-                    <View style={coursStyles.tableRowTop}>
-                      <LinearGradient colors={gradients.brand} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={coursStyles.avatarSm}>
-                        <Text style={coursStyles.avatarTextSm}>{getInitials(item.titre)}</Text>
-                      </LinearGradient>
-                      <View style={{ flex: 1, minWidth: 0 }}>
-                        <Text style={coursStyles.cardTitle}>{item.titre}</Text>
-                        <Text style={coursStyles.tableSub} numberOfLines={1}>{item.description || "Aucune description"}</Text>
-                        <Text style={coursStyles.tableSubject} numberOfLines={1}>{subjectLabel(item)}</Text>
+                <TouchableOpacity onPress={handleCreateCours} activeOpacity={0.85}>
+                  <LinearGradient colors={gradients.brand} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={coursStyles.newBtn}>
+                    <FontAwesome5 name="plus" size={13} color="#FFFFFF" />
+                    <Text style={coursStyles.newBtnText}>Nouveau</Text>
+                  </LinearGradient>
+                </TouchableOpacity>
+              </View>
+
+              {/* Row 2: filters + layout toggle */}
+              <View style={coursStyles.toolbarRow}>
+                <SelectPill
+                  icon="filter"
+                  value={filterStatus}
+                  options={STATUS_OPTIONS}
+                  onChange={setFilterStatus}
+                  title="Statut"
+                  styles={coursStyles}
+                  muted={muted}
+                />
+                {professorClasses.length > 0 && (
+                  <SelectPill
+                    icon="book-open"
+                    value={filterClassId}
+                    options={[
+                      { value: "", label: "Toutes les classes" },
+                      ...professorClasses.map((c) => ({ value: String(c.id), label: className(c) })),
+                    ]}
+                    onChange={handleClassFilterChange}
+                    title="Classe"
+                    styles={coursStyles}
+                    muted={muted}
+                  />
+                )}
+                <View style={coursStyles.toggleWrap}>
+                  {(["grid", "table"] as const).map((m) => (
+                    <TouchableOpacity hitSlop={10}
+                      key={m}
+                      style={[coursStyles.toggleBtn, layout === m && coursStyles.toggleBtnActive]}
+                      onPress={() => setLayout(m)}
+                    >
+                      <FontAwesome5 name={m === "grid" ? "th" : "list"} size={13} color={layout === m ? "#4F46E5" : "#64748B"} />
+                    </TouchableOpacity>
+                  ))}
+                </View>
+              </View>
+
+              {/* Row 3 (wraps on web at phone width): schedule + refresh */}
+              <View style={coursStyles.toolbarRow}>
+                <TouchableOpacity style={coursStyles.scheduleBtn} onPress={handleProgramCours} accessibilityRole="button" activeOpacity={0.85}>
+                  <FontAwesome5 name="calendar-alt" size={14} color="#4F46E5" />
+                  <Text style={coursStyles.scheduleBtnText} numberOfLines={1}>Programmer un cours</Text>
+                </TouchableOpacity>
+                <TouchableOpacity hitSlop={10} style={coursStyles.refreshBtn} onPress={() => loadCours()} disabled={loading} accessibilityLabel="Actualiser">
+                  <FontAwesome5 name="sync-alt" size={14} color="#64748B" />
+                </TouchableOpacity>
+              </View>
+            </View>
+
+            {loading && cours.length === 0 ? <LoadingSpinner label="Chargement des cours..." /> : null}
+
+            {/* ── Courses ─────────────────────────────────────────────────── */}
+            {layout === "grid" ? (
+              <View style={{ gap: 12 }}>
+                {filteredCours.map((item) => {
+                  const st = statusOf(item.etat);
+                  return (
+                    <View key={item.id} style={coursStyles.card}>
+                      <View style={coursStyles.cardHeader}>
+                        <View>
+                          <LinearGradient colors={gradients.brand} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={coursStyles.avatar}>
+                            <Text style={coursStyles.avatarText}>{getInitials(item.titre)}</Text>
+                          </LinearGradient>
+                          <View style={coursStyles.statusIcon}>
+                            <FontAwesome5 name={st.icon as any} size={13} color={st.iconColor} solid />
+                          </View>
+                        </View>
+                        <View style={{ flex: 1, minWidth: 0 }}>
+                          <Text style={coursStyles.cardTitle}>{item.titre}</Text>
+                          <Text style={coursStyles.cardSubject} numberOfLines={1}>{subjectLabel(item)}</Text>
+                        </View>
                       </View>
-                      <View style={[coursStyles.badgeInline, chipTone(st.bg, st.border, st.color, isDark).box]}>
-                        <FontAwesome5 name={st.icon as any} size={10} color={st.iconColor} solid />
+
+                      <View style={[coursStyles.badge, chipTone(st.bg, st.border, st.color, isDark).box]}>
                         <Text style={[coursStyles.badgeText, { color: chipTone(st.bg, st.border, st.color, isDark).text }]}>{st.text}</Text>
                       </View>
-                    </View>
-                    <ActionButtons item={item} />
-                  </View>
-                );
-              })}
-            </View>
-          )
-        )}
 
-        {/* ── Empty state ─────────────────────────────────────────────── */}
-        {!loading && filteredCours.length === 0 && (
-          <View style={coursStyles.emptyCard}>
-            <View style={coursStyles.emptyIcon}>
-              <FontAwesome5 name="book-open" size={30} color="#94A3B8" />
-            </View>
-            <Text style={coursStyles.emptyTitle}>
-              {searchTerm || filterStatus !== "all" || filterClassId ? "Aucun cours trouvé" : "Aucun cours créé"}
-            </Text>
-            <Text style={coursStyles.emptySubtitle}>
-              {filterClassId
-                ? `Aucun cours trouvé pour la classe ${filterClassName || filterClassId}. Créez un cours associé à cette classe.`
-                : searchTerm || filterStatus !== "all"
-                ? "Essayez de modifier vos critères de recherche ou de filtrage."
-                : "Commencez par créer votre premier cours pour vos étudiants."}
-            </Text>
-            {!searchTerm && filterStatus === "all" && (
-              <TouchableOpacity onPress={handleCreateCours} activeOpacity={0.85}>
-                <LinearGradient colors={gradients.brand} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={coursStyles.emptyBtn}>
-                  <FontAwesome5 name="plus" size={13} color="#FFFFFF" />
-                  <Text style={coursStyles.newBtnText}>Créer mon premier cours</Text>
-                </LinearGradient>
-              </TouchableOpacity>
+                      <Text style={coursStyles.cardDescription} numberOfLines={2}>
+                        {item.description || "Aucune description disponible"}
+                      </Text>
+
+                      <View style={{ gap: 8, marginBottom: 16 }}>
+                        <View style={coursStyles.metaRow}>
+                          <FontAwesome5 name="calendar-alt" size={13} color="#94A3B8" style={coursStyles.metaIcon} />
+                          <Text style={coursStyles.metaText}>Début: {formatDate(item.dateHeureDebut)}</Text>
+                        </View>
+                        <View style={coursStyles.metaRow}>
+                          <FontAwesome5 name="clock" size={13} color="#94A3B8" style={coursStyles.metaIcon} />
+                          <Text style={coursStyles.metaText}>Fin: {formatDate(item.dateHeureFin)}</Text>
+                        </View>
+                        {item.lieu ? (
+                          <View style={coursStyles.metaRow}>
+                            <FontAwesome5 name="users" size={13} color="#94A3B8" style={coursStyles.metaIcon} />
+                            <Text style={coursStyles.metaText} numberOfLines={1}>{item.lieu}</Text>
+                          </View>
+                        ) : null}
+                      </View>
+
+                      <View style={coursStyles.cardFooter}>
+                        <ActionButtons item={item} />
+                      </View>
+                    </View>
+                  );
+                })}
+              </View>
+            ) : (
+              filteredCours.length > 0 && (
+                <View style={coursStyles.tableCard}>
+                  {filteredCours.map((item, i) => {
+                    const st = statusOf(item.etat);
+                    return (
+                      <View key={item.id} style={[coursStyles.tableRow, i > 0 && coursStyles.tableRowBorder]}>
+                        <View style={coursStyles.tableRowTop}>
+                          <LinearGradient colors={gradients.brand} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={coursStyles.avatarSm}>
+                            <Text style={coursStyles.avatarTextSm}>{getInitials(item.titre)}</Text>
+                          </LinearGradient>
+                          <View style={{ flex: 1, minWidth: 0 }}>
+                            <Text style={coursStyles.cardTitle}>{item.titre}</Text>
+                            <Text style={coursStyles.tableSub} numberOfLines={1}>{item.description || "Aucune description"}</Text>
+                            <Text style={coursStyles.tableSubject} numberOfLines={1}>{subjectLabel(item)}</Text>
+                          </View>
+                          <View style={[coursStyles.badgeInline, chipTone(st.bg, st.border, st.color, isDark).box]}>
+                            <FontAwesome5 name={st.icon as any} size={10} color={st.iconColor} solid />
+                            <Text style={[coursStyles.badgeText, { color: chipTone(st.bg, st.border, st.color, isDark).text }]}>{st.text}</Text>
+                          </View>
+                        </View>
+                        <ActionButtons item={item} />
+                      </View>
+                    );
+                  })}
+                </View>
+              )
             )}
-          </View>
+
+            {/* ── Empty state ─────────────────────────────────────────────── */}
+            {!loading && filteredCours.length === 0 && (
+              <View style={coursStyles.emptyCard}>
+                <View style={coursStyles.emptyIcon}>
+                  <FontAwesome5 name="book-open" size={30} color="#94A3B8" />
+                </View>
+                <Text style={coursStyles.emptyTitle}>
+                  {searchTerm || filterStatus !== "all" || filterClassId ? "Aucun cours trouvé" : "Aucun cours créé"}
+                </Text>
+                <Text style={coursStyles.emptySubtitle}>
+                  {filterClassId
+                    ? `Aucun cours trouvé pour la classe ${filterClassName || filterClassId}. Créez un cours associé à cette classe.`
+                    : searchTerm || filterStatus !== "all"
+                      ? "Essayez de modifier vos critères de recherche ou de filtrage."
+                      : "Commencez par créer votre premier cours pour vos étudiants."}
+                </Text>
+                {!searchTerm && filterStatus === "all" && (
+                  <TouchableOpacity onPress={handleCreateCours} activeOpacity={0.85}>
+                    <LinearGradient colors={gradients.brand} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={coursStyles.emptyBtn}>
+                      <FontAwesome5 name="plus" size={13} color="#FFFFFF" />
+                      <Text style={coursStyles.newBtnText}>Créer mon premier cours</Text>
+                    </LinearGradient>
+                  </TouchableOpacity>
+                )}
+              </View>
+            )}
+          </>
         )}
       </ScrollView>
 
@@ -754,32 +901,32 @@ const DashboardCoursBody = ({ onNavigateToCreate, onEditCours }: DashboardCoursB
         {/* Options are laid out in a normal column with a gap, so they can
             never overlap whatever their height. */}
         {isFabMenuMounted && (
-        <Animated.View
-          style={[coursStyles.fabMenu, { opacity: fabAnimation, transform: [{ translateY: menuTranslateY }] }]}
-          pointerEvents={isFabOpen ? "auto" : "none"}
-        >
-          <TouchableOpacity style={coursStyles.speedDialCard} onPress={handleProgramCours} activeOpacity={0.85}>
-            <View style={[coursStyles.speedDialIconBadge, { backgroundColor: "#F3F4F6", borderColor: "#E5E7EB" }]}>
-              <FontAwesome5 name="calendar-alt" size={14} color="#0D9488" />
-            </View>
-            <View style={coursStyles.speedDialTextContainer}>
-              <Text style={coursStyles.speedDialTitle}>Programmer un cours</Text>
-              <Text style={coursStyles.speedDialSubtitle}>Planifier une séance de classe</Text>
-            </View>
-            <FontAwesome5 name="chevron-right" size={10} color="#CBD5E1" />
-          </TouchableOpacity>
+          <Animated.View
+            style={[coursStyles.fabMenu, { opacity: fabAnimation, transform: [{ translateY: menuTranslateY }] }]}
+            pointerEvents={isFabOpen ? "auto" : "none"}
+          >
+            <TouchableOpacity style={coursStyles.speedDialCard} onPress={handleProgramCours} activeOpacity={0.85}>
+              <View style={[coursStyles.speedDialIconBadge, { backgroundColor: "#F3F4F6", borderColor: "#E5E7EB" }]}>
+                <FontAwesome5 name="calendar-alt" size={14} color="#0D9488" />
+              </View>
+              <View style={coursStyles.speedDialTextContainer}>
+                <Text style={coursStyles.speedDialTitle}>Programmer un cours</Text>
+                <Text style={coursStyles.speedDialSubtitle}>Planifier une séance de classe</Text>
+              </View>
+              <FontAwesome5 name="chevron-right" size={10} color="#CBD5E1" />
+            </TouchableOpacity>
 
-          <TouchableOpacity style={coursStyles.speedDialCard} onPress={handleCreateCours} activeOpacity={0.85}>
-            <View style={[coursStyles.speedDialIconBadge, { backgroundColor: "#ECFDF5", borderColor: "#A7F3D0" }]}>
-              <FontAwesome5 name="plus" size={14} color="#059669" />
-            </View>
-            <View style={coursStyles.speedDialTextContainer}>
-              <Text style={coursStyles.speedDialTitle}>Créer un cours</Text>
-              <Text style={coursStyles.speedDialSubtitle}>Nouveau support pédagogique</Text>
-            </View>
-            <FontAwesome5 name="chevron-right" size={10} color="#CBD5E1" />
-          </TouchableOpacity>
-        </Animated.View>
+            <TouchableOpacity style={coursStyles.speedDialCard} onPress={handleCreateCours} activeOpacity={0.85}>
+              <View style={[coursStyles.speedDialIconBadge, { backgroundColor: "#ECFDF5", borderColor: "#A7F3D0" }]}>
+                <FontAwesome5 name="plus" size={14} color="#059669" />
+              </View>
+              <View style={coursStyles.speedDialTextContainer}>
+                <Text style={coursStyles.speedDialTitle}>Créer un cours</Text>
+                <Text style={coursStyles.speedDialSubtitle}>Nouveau support pédagogique</Text>
+              </View>
+              <FontAwesome5 name="chevron-right" size={10} color="#CBD5E1" />
+            </TouchableOpacity>
+          </Animated.View>
         )}
 
         <Animated.View style={[coursStyles.floatingButton, { transform: [{ rotate: fabRotation }] }]}>
@@ -807,7 +954,99 @@ const createCoursStyles = (colors: ReturnType<typeof useThemeColors>, isDark: bo
     scrollView: { flex: 1 },
     scrollContent: { paddingHorizontal: 12, paddingTop: 12, paddingBottom: 180 },
 
-    // Header
+    // Header (matching DashboardExercisesBody)
+    headerWrap: {
+      borderRadius: 12,
+      overflow: "hidden",
+      borderWidth: 1,
+      borderColor: isDark ? "#334155" : "#E8EDF5",
+      marginBottom: 12,
+      ...shadow.card,
+    },
+    headerBand: { paddingHorizontal: 14, paddingVertical: 14, gap: 12 },
+    headerRow: { flexDirection: "row", alignItems: "center", gap: 10 },
+    heroBackBtn: {
+      width: 34,
+      height: 34,
+      borderRadius: 8,
+      backgroundColor: "rgba(255,255,255,0.18)",
+      alignItems: "center",
+      justifyContent: "center",
+    },
+    heroIconBox: {
+      width: 36,
+      height: 36,
+      borderRadius: 8,
+      backgroundColor: "rgba(255,255,255,0.15)",
+      alignItems: "center",
+      justifyContent: "center",
+    },
+    heroTitle: { color: "#FFFFFF", fontWeight: "700", fontSize: 16, lineHeight: 20 },
+    heroSub: { color: "#DBEAFE", fontSize: 12, opacity: 0.9, marginTop: 2 },
+    headerActions: { flexDirection: "row", alignItems: "center", gap: 8 },
+    heroPrimaryBtn: {
+      flex: 1,
+      flexDirection: "row",
+      alignItems: "center",
+      justifyContent: "center",
+      gap: 6,
+      backgroundColor: "#FFFFFF",
+      borderRadius: 8,
+      paddingVertical: 9,
+      paddingHorizontal: 12,
+    },
+    heroPrimaryBtnText: { color: "#1A3A5C", fontWeight: "700", fontSize: 13 },
+    heroSecondaryBtn: {
+      flex: 1,
+      flexDirection: "row",
+      alignItems: "center",
+      justifyContent: "center",
+      gap: 6,
+      backgroundColor: "rgba(255,255,255,0.16)",
+      borderWidth: 1,
+      borderColor: "rgba(255,255,255,0.28)",
+      borderRadius: 8,
+      paddingVertical: 9,
+      paddingHorizontal: 12,
+    },
+    heroSecondaryBtnText: { color: "#FFFFFF", fontWeight: "700", fontSize: 13 },
+
+    // Segmented switch (matching DashboardExercisesBody)
+    segment: {
+      flexDirection: "row",
+      backgroundColor: card,
+      borderRadius: 10,
+      padding: 4,
+      gap: 4,
+      borderWidth: 1,
+      borderColor: border,
+      marginBottom: 14,
+      ...shadow.sm,
+    },
+    segmentBtn: {
+      flex: 1,
+      flexDirection: "row",
+      alignItems: "center",
+      justifyContent: "center",
+      gap: 6,
+      paddingVertical: 9,
+      paddingHorizontal: 8,
+      borderRadius: 8,
+    },
+    segmentBtnOn: { backgroundColor: colors.primary },
+    segmentText: { fontSize: 12, fontWeight: "700", color: sub, flexShrink: 1 },
+    segmentPill: {
+      minWidth: 20,
+      height: 18,
+      paddingHorizontal: 5,
+      borderRadius: 9,
+      backgroundColor: isDark ? "#334155" : "#F1F5F9",
+      alignItems: "center",
+      justifyContent: "center",
+    },
+    segmentPillOn: { backgroundColor: "rgba(255,255,255,0.25)" },
+    segmentPillText: { fontSize: 10, fontWeight: "700", color: sub },
+
     pageHeader: { flexDirection: "row", alignItems: "center", gap: 8, marginBottom: 16 },
     headerIcon: {
       padding: 8,

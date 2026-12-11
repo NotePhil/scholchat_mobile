@@ -230,7 +230,7 @@ const DashboardShell = ({ onLogout }: DashboardShellProps) => {
   const setActiveTab = (requested: string) => {
     const tab = parentLimited && !PARENT_LIMITED_TABS.has(requested) ? "children" : requested;
     setActiveTabState(tab);
-    if (tab !== "cours") {
+    if (tab !== "cours" && tab !== "courses" && tab !== "schedule-course") {
       setCoursViewMode("list");
       setEditingCours(null);
     }
@@ -526,12 +526,15 @@ const DashboardShell = ({ onLogout }: DashboardShellProps) => {
             return <DashboardActivitiesBody />;
           case "cours":
           case "courses":
+          case "schedule-course":
             return coursViewMode === "create" ? (
               <CreateCoursBody onBack={handleBackToCoursList} onCreateCours={handleCreateCours} editingCours={editingCours} />
             ) : (
               <DashboardCoursBody
                 onNavigateToCreate={handleNavigateToCreateCours}
                 onEditCours={handleEditCours}
+                onBack={() => setActiveTab("dashboard")}
+                initialTab={activeTab === "schedule-course" ? "programmed" : "library"}
               />
             );
           case "exercises":

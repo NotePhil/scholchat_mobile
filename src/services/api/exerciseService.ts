@@ -98,6 +98,27 @@ export const exerciseService = {
     }
   },
 
+  updateComplet: async (
+    id: string,
+    payload: {
+      nom: string;
+      description?: string;
+      niveau?: string;
+      restriction?: string;
+      etat?: string;
+      matiereIds?: string[];
+      questions?: any[];
+      notifierEleves?: boolean;
+    }
+  ): Promise<Exercise> => {
+    try {
+      const { data } = await apiClient.put<Exercise>(`/exercises/${id}/complet`, payload);
+      return data;
+    } catch (error) {
+      throw new Error(extractErrorMessage(error, "Échec de la mise à jour de l'exercice."));
+    }
+  },
+
   remove: async (id: string): Promise<ApiSuccess> => {
     try {
       await apiClient.delete(`/exercises/${id}`);
@@ -516,6 +537,18 @@ export const participationService = {
       return { success: true };
     } catch (error) {
       throw new Error(extractErrorMessage(error, 'Échec de la suppression de la participation.'));
+    }
+  },
+
+  acceptUpdate: async (exerciseProgrammerId: string, utilisateurId?: string): Promise<Participation> => {
+    try {
+      const query = utilisateurId ? `?utilisateurId=${encodeURIComponent(utilisateurId)}` : '';
+      const { data } = await apiClient.post<Participation>(
+        `/participations-exercises/${exerciseProgrammerId}/accepter-mise-a-jour${query}`
+      );
+      return data;
+    } catch (error) {
+      throw new Error(extractErrorMessage(error, "Échec de l'actualisation de l'exercice."));
     }
   },
 };

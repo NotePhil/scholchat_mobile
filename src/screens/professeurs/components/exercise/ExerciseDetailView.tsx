@@ -566,7 +566,7 @@ export const ExerciseDetailView = ({ exerciseId, onBack, onEdit, onDeleted, onCh
                     <Text style={styles.heroBtnText}>Programmer</Text>
                   </LinearGradient>
                 </TouchableOpacity>
-                <TouchableOpacity style={[styles.heroBtn, styles.heroBtnGhost]} onPress={() => setEditing(true)} activeOpacity={0.85}>
+                <TouchableOpacity style={[styles.heroBtn, styles.heroBtnGhost]} onPress={() => onEdit(exerciseId)} activeOpacity={0.85}>
                   <FontAwesome5 name="edit" size={11} color="#FFFFFF" />
                   <Text style={styles.heroBtnText}>Modifier</Text>
                 </TouchableOpacity>

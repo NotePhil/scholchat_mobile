@@ -12,6 +12,10 @@ export interface DevoirItem {
   isGraded: boolean;
   isPending: boolean;
   overdue: boolean;
+  /** Effective snapshot/exercise id for loading questions (respects accepted updates). */
+  effectiveExerciseId?: string;
+  /** True when the professor published an update for unsubmitted students. */
+  hasUpdate: boolean;
   /** Class the exercise was found in (first one when diffused to several). */
   classeId?: string;
   classeNom?: string;
@@ -24,6 +28,7 @@ export interface DevoirItem {
 export interface ExerciseAttemptParams {
   exerciseProgrammerId: string;
   exerciseId?: string;
+  pendingExerciseId?: string;
   title?: string;
   description?: string;
   /** True when a participation record already exists (web: `existingParticipation`) → PUT instead of POST. */
@@ -43,6 +48,7 @@ export interface ExerciseResultParams {
   etat?: string;
   note?: string;
   appreciation?: string;
+  deadline?: string;
 }
 
 /** An attachment embedded in a question (QuestionReponseResponseDTO.medias), presigned URL included. */
@@ -83,6 +89,12 @@ export const buildDevoirItem = (
   const isGraded = isGradedEtat(etat);
   const isPending = etat === 'EN_ATTENTE_CORRECTION';
   const overdue = !isSubmitted && !!programme.dateFinExoEffectif && serverDateMs(programme.dateFinExoEffectif, NaN) < Date.now();
+  const effectiveExerciseId = effective?.exerciseSnapshotId || programme.exerciseId;
+  const hasUpdate =
+    !isSubmitted &&
+    !overdue &&
+    !!programme.pendingExerciseId &&
+    String(effectiveExerciseId || '') !== String(programme.pendingExerciseId);
   return {
     programme,
     participation: effective,
@@ -91,6 +103,8 @@ export const buildDevoirItem = (
     isGraded,
     isPending,
     overdue,
+    effectiveExerciseId,
+    hasUpdate,
     classeId: classe?.id,
     classeNom: classe?.nom,
     coursId: programmeCoursId(programme),

@@ -52,6 +52,8 @@ export interface CoursProgrammerScreenProps {
   initialCoursId?: string | null;
   /** Pre-select this class in the create form (shortcut from a class without programmed course). */
   initialClasseId?: string | null;
+  /** Open straight on the edit/reprogram form for this scheduled course. */
+  initialEditItem?: CoursProgramme | null;
 }
 
 type Etat = 'PLANIFIE' | 'EN_COURS' | 'TERMINE' | 'ANNULE';
@@ -581,6 +583,7 @@ export const CoursProgrammerScreen = ({
   initialView = 'list',
   initialCoursId = null,
   initialClasseId = null,
+  initialEditItem = null,
 }: CoursProgrammerScreenProps) => {
   const { styles, tone, muted } = useProgStyles();
   const { user } = useUser();
@@ -635,10 +638,11 @@ export const CoursProgrammerScreen = ({
     setLoading(true);
     setError('');
     try {
-      const [pubRes, accRes, schedRes] = await Promise.allSettled([
+      const [pubRes, accRes, schedRes, ownSchedRes] = await Promise.allSettled([
         classService.getClassesWithPublicationRights(professorId),
         accederService.getAccessibleClasses(professorId),
         coursProgrammerService.getAccessible(professorId),
+        coursProgrammerService.getByProfessor(professorId),
       ]);
       // Web's obtenirClassesUtilisateur: classes with publication rights ∪ classes with access.
       const classMap = new Map<string, ClassEntity>();
@@ -650,8 +654,15 @@ export const CoursProgrammerScreen = ({
       });
       setClasses(Array.from(classMap.values()));
 
-      const raw = schedRes.status === 'fulfilled' ? schedRes.value || [] : [];
-      if (schedRes.status === 'rejected') {
+      const uniqueMap = new Map<string, CoursProgramme>();
+      [
+        ...(schedRes.status === 'fulfilled' ? schedRes.value || [] : []),
+        ...(ownSchedRes.status === 'fulfilled' ? ownSchedRes.value || [] : []),
+      ].forEach((sc) => {
+        if (sc?.id) uniqueMap.set(String(sc.id), sc);
+      });
+      const raw = Array.from(uniqueMap.values());
+      if (schedRes.status === 'rejected' && ownSchedRes.status === 'rejected') {
         setError(
           'Erreur lors du chargement des données: ' +
             (schedRes.reason instanceof Error ? schedRes.reason.message : String(schedRes.reason))
@@ -719,12 +730,18 @@ export const CoursProgrammerScreen = ({
     };
   }, [navigation]);
 
-  // Auto-open the create form (web: location.state.course).
+  // Auto-open the create/edit form (web: location.state.course or ProgrammedCoursesOverview edit).
   const didAutoOpen = useRef(false);
+  const directFormRef = useRef(false);
   useEffect(() => {
     if (didAutoOpen.current) return;
-    if (initialView === 'form' || initialCoursId) {
+    if (initialEditItem) {
       didAutoOpen.current = true;
+      directFormRef.current = true;
+      openEdit(initialEditItem as ScheduledItem);
+    } else if (initialView === 'form' || initialCoursId) {
+      didAutoOpen.current = true;
+      directFormRef.current = initialView === 'form' && !!initialClasseId;
       openCreate(initialCoursId ?? '', initialClasseId ?? '');
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -868,6 +885,10 @@ export const CoursProgrammerScreen = ({
   };
 
   const closeForm = () => {
+    if (directFormRef.current) {
+      onClose();
+      return;
+    }
     setView('list');
     setSelected(null);
     setReprogrammeOfId(null);
@@ -949,8 +970,12 @@ export const CoursProgrammerScreen = ({
         await coursProgrammerService.update(selected.id, payload);
         setSuccess('Programmation modifiée avec succès !');
       }
-      closeForm();
       onScheduled?.();
+      if (directFormRef.current) {
+        onClose();
+        return;
+      }
+      closeForm();
       await loadData();
     } catch (err) {
       setSubmitError(err instanceof Error ? err.message : "Erreur lors de l'enregistrement");
@@ -1246,34 +1271,79 @@ export const CoursProgrammerScreen = ({
 
   const renderActions = (sc: ScheduledItem) => {
     const etat = sc.etatCoursProgramme;
+    const owner = isOwner(sc);
     const reprog = etat === 'TERMINE' || etat === 'ANNULE';
+    const canDelete = owner && reprog;
     return (
       <View style={styles.cardActions}>
-        {etat === 'PLANIFIE' ? <ActionBtn icon="play-circle" label="Démarrer" toneKey="green" grow onPress={() => setLauncherItem(sc)} /> : null}
+        {owner && etat === 'PLANIFIE' ? <ActionBtn icon="play-circle" label="Démarrer" toneKey="green" grow onPress={() => setLauncherItem(sc)} /> : null}
         {etat === 'EN_COURS' ? (
           <>
-            <ActionBtn icon="pause-circle" label="Terminer" toneKey="orange" grow onPress={() => handleEnd(sc.id)} />
             <ActionBtn icon="play-circle" label="Rejoindre" toneKey="indigo" solid grow onPress={() => handleJoin(sc)} />
+            {owner ? <ActionBtn icon="pause-circle" label="Terminer" toneKey="orange" grow onPress={() => handleEnd(sc.id)} /> : null}
           </>
         ) : null}
-        {etat === 'PLANIFIE' || etat === 'EN_COURS' ? (
+        {owner && (etat === 'PLANIFIE' || etat === 'EN_COURS') ? (
           <ActionBtn icon="times-circle" toneKey="redSoft" onPress={() => setConfirmCancelId(sc.id)} />
         ) : null}
         <ActionBtn icon="eye" label="Voir" toneKey="slate" onPress={() => setDetailItem(sc)} />
-        <ActionBtn
-          icon={reprog ? 'calendar-plus' : 'pen'}
-          label={reprog ? 'Reprogrammer' : 'Modifier'}
-          toneKey="indigo"
-          onPress={() => openEdit(sc)}
-        />
-        {isOwner(sc) ? <ActionBtn icon="trash-alt" label="Supprimer" toneKey="red" onPress={() => setConfirmDeleteId(sc.id)} /> : null}
+        {owner ? (
+          <ActionBtn
+            icon={reprog ? 'calendar-plus' : 'pen'}
+            label={reprog ? 'Reprogrammer' : 'Modifier'}
+            toneKey="indigo"
+            onPress={() => openEdit(sc)}
+          />
+        ) : null}
+        {canDelete ? <ActionBtn icon="trash-alt" label="Supprimer" toneKey="red" onPress={() => setConfirmDeleteId(sc.id)} /> : null}
       </View>
     );
   };
 
-  const renderGrid = () => (
-    <View style={{ gap: 12 }}>
-      {filtered.slice(0, pageSize).map((sc) => {
+  const renderPagination = () => {
+    const totalPages = Math.max(1, Math.ceil(filtered.length / pageSize));
+    if (totalPages <= 1) return null;
+    const maxVisible = 5;
+    const startPage = Math.max(1, Math.min(currentPage - Math.floor(maxVisible / 2), totalPages - maxVisible + 1));
+    const pages = Array.from({ length: Math.min(maxVisible, totalPages) }, (_, i) => startPage + i);
+    return (
+      <View style={styles.pagination}>
+        <TouchableOpacity
+          hitSlop={10}
+          accessibilityRole="button"
+          accessibilityLabel={translate('common.previous')}
+          style={[styles.pageBtn, currentPage === 1 && { opacity: 0.4 }]}
+          disabled={currentPage === 1}
+          onPress={() => setCurrentPage((p) => p - 1)}
+        >
+          <FontAwesome5 name="chevron-left" size={12} color="#64748B" />
+        </TouchableOpacity>
+        {pages.map((p) => (
+          <TouchableOpacity key={p} style={[styles.pageBtn, p === currentPage && styles.pageBtnActive]} onPress={() => setCurrentPage(p)}>
+            <Text style={[styles.pageBtnText, p === currentPage && { color: '#FFFFFF' }]}>{p}</Text>
+          </TouchableOpacity>
+        ))}
+        <TouchableOpacity
+          hitSlop={10}
+          accessibilityRole="button"
+          accessibilityLabel={translate('common.next')}
+          style={[styles.pageBtn, currentPage === totalPages && { opacity: 0.4 }]}
+          disabled={currentPage === totalPages}
+          onPress={() => setCurrentPage((p) => p + 1)}
+        >
+          <FontAwesome5 name="chevron-right" size={12} color="#64748B" />
+        </TouchableOpacity>
+      </View>
+    );
+  };
+
+  const renderGrid = () => {
+    const start = (currentPage - 1) * pageSize;
+    const items = filtered.slice(start, start + pageSize);
+    return (
+      <>
+        <View style={{ gap: 12 }}>
+          {items.map((sc) => {
         const owner = isOwner(sc);
         const ownTone = tone(owner ? 'indigo' : 'amber');
         const classe = firstClassName(sc);
@@ -1342,8 +1412,11 @@ export const CoursProgrammerScreen = ({
           </View>
         );
       })}
-    </View>
-  );
+        </View>
+        {renderPagination()}
+      </>
+    );
+  };
 
   const renderTable = () => {
     const totalPages = Math.max(1, Math.ceil(filtered.length / pageSize));
@@ -1388,17 +1461,20 @@ export const CoursProgrammerScreen = ({
                   ) : null}
                 </View>
                 <View style={styles.tableActions}>
-                  {etat === 'PLANIFIE' ? <ActionBtn icon="play-circle" toneKey="green" onPress={() => setLauncherItem(sc)} /> : null}
-                  {etat === 'EN_COURS' ? <ActionBtn icon="pause-circle" toneKey="orange" onPress={() => handleEnd(sc.id)} /> : null}
-                  {etat === 'PLANIFIE' || etat === 'EN_COURS' ? (
+                  {isOwner(sc) && etat === 'PLANIFIE' ? <ActionBtn icon="play-circle" toneKey="green" onPress={() => setLauncherItem(sc)} /> : null}
+                  {etat === 'EN_COURS' ? <ActionBtn icon="play-circle" toneKey="indigo" solid onPress={() => handleJoin(sc)} /> : null}
+                  {isOwner(sc) && etat === 'EN_COURS' ? <ActionBtn icon="pause-circle" toneKey="orange" onPress={() => handleEnd(sc.id)} /> : null}
+                  {isOwner(sc) && (etat === 'PLANIFIE' || etat === 'EN_COURS') ? (
                     <ActionBtn icon="times-circle" toneKey="redSoft" onPress={() => setConfirmCancelId(sc.id)} />
                   ) : null}
                   <ActionBtn icon="eye" toneKey="slate" onPress={() => setDetailItem(sc)} />
-                  <ActionBtn
-                    icon={etat === 'TERMINE' || etat === 'ANNULE' ? 'calendar-plus' : 'pen'}
-                    toneKey="indigo"
-                    onPress={() => openEdit(sc)}
-                  />
+                  {isOwner(sc) ? (
+                    <ActionBtn
+                      icon={etat === 'TERMINE' || etat === 'ANNULE' ? 'calendar-plus' : 'pen'}
+                      toneKey="indigo"
+                      onPress={() => openEdit(sc)}
+                    />
+                  ) : null}
                 </View>
               </View>
             );
@@ -1807,7 +1883,7 @@ export const CoursProgrammerScreen = ({
           </View>
         ))}
         <View style={[styles.cardActions, { borderTopWidth: 0, marginBottom: 8 }]}>
-          {etat === 'PLANIFIE' ? (
+          {isOwner(sc) && etat === 'PLANIFIE' ? (
             <ActionBtn
               icon="play-circle"
               label="Démarrer"
@@ -1821,6 +1897,19 @@ export const CoursProgrammerScreen = ({
           ) : null}
           {etat === 'EN_COURS' ? (
             <ActionBtn
+              icon="play-circle"
+              label="Rejoindre"
+              toneKey="indigo"
+              solid
+              grow
+              onPress={() => {
+                setDetailItem(null);
+                handleJoin(sc);
+              }}
+            />
+          ) : null}
+          {isOwner(sc) && etat === 'EN_COURS' ? (
+            <ActionBtn
               icon="pause-circle"
               label="Terminer"
               toneKey="orange"
@@ -1831,7 +1920,7 @@ export const CoursProgrammerScreen = ({
               }}
             />
           ) : null}
-          {etat === 'PLANIFIE' || etat === 'EN_COURS' ? (
+          {isOwner(sc) && (etat === 'PLANIFIE' || etat === 'EN_COURS') ? (
             <ActionBtn
               icon="times-circle"
               label="Annuler"
@@ -1843,7 +1932,9 @@ export const CoursProgrammerScreen = ({
               }}
             />
           ) : null}
-          <ActionBtn icon={reprog ? 'calendar-plus' : 'pen'} label={reprog ? 'Reprogrammer' : 'Modifier'} toneKey="indigo" grow onPress={() => openEdit(sc)} />
+          {isOwner(sc) ? (
+            <ActionBtn icon={reprog ? 'calendar-plus' : 'pen'} label={reprog ? 'Reprogrammer' : 'Modifier'} toneKey="indigo" grow onPress={() => openEdit(sc)} />
+          ) : null}
         </View>
       </ScrollView>
     );
@@ -1861,7 +1952,40 @@ export const CoursProgrammerScreen = ({
           keyboardShouldPersistTaps="handled"
           refreshControl={<RefreshControl refreshing={refreshing} onRefresh={handleRefresh} tintColor="#4F46E5" />}
         >
-          {renderHeader('Programmation des Cours', 'Planifiez et gérez les sessions de vos cours', onClose)}
+          {/* Gradient Hero Header matching ScheduleExerciseView */}
+          <LinearGradient colors={gradients.primary} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={styles.heroCard}>
+            <View style={styles.heroRow}>
+              <TouchableOpacity hitSlop={10} style={styles.heroBack} onPress={onClose} accessibilityLabel="Retour">
+                <FontAwesome5 name="arrow-left" size={13} color="#FFFFFF" />
+              </TouchableOpacity>
+              <View style={styles.heroIcon}>
+                <FontAwesome5 name="calendar-alt" size={16} color="#FFFFFF" />
+              </View>
+              <View style={{ flex: 1, minWidth: 0 }}>
+                <Text style={styles.heroTitle} numberOfLines={1}>
+                  Cours Programmés
+                </Text>
+                <Text style={styles.heroSubtitle} numberOfLines={2}>
+                  Planifiez et gérez les sessions de vos cours
+                </Text>
+              </View>
+            </View>
+            <View style={styles.heroStats}>
+              {stats.map((s) => (
+                <TouchableOpacity
+                  key={s.label}
+                  style={[styles.heroStat, filterStatus === s.filter && styles.heroStatActive]}
+                  onPress={() => setFilterStatus(s.filter)}
+                  activeOpacity={0.8}
+                >
+                  <Text style={styles.heroStatValue}>{s.value}</Text>
+                  <Text style={styles.heroStatLabel} numberOfLines={1}>
+                    {s.label === 'Total Programmé' ? 'Total' : s.label}
+                  </Text>
+                </TouchableOpacity>
+              ))}
+            </View>
+          </LinearGradient>
           {renderBanners()}
           {loading && scheduled.length === 0 ? (
             <LoadingSpinner label="Chargement des programmations..." />
@@ -2025,6 +2149,39 @@ const createStyles = (colors: ReturnType<typeof useThemeColors>, isDark: boolean
     scrollContent: { paddingHorizontal: 12, paddingTop: 12, paddingBottom: 180 },
 
     // Header
+    heroCard: { borderRadius: 14, padding: 14, marginBottom: 14, gap: 12, ...shadow },
+    heroRow: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+    heroBack: {
+      width: 34,
+      height: 34,
+      borderRadius: 9,
+      backgroundColor: 'rgba(255,255,255,0.2)',
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
+    heroIcon: {
+      width: 36,
+      height: 36,
+      borderRadius: 10,
+      backgroundColor: 'rgba(255,255,255,0.18)',
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
+    heroTitle: { fontSize: 16, fontWeight: '800', color: '#FFFFFF', lineHeight: 20 },
+    heroSubtitle: { fontSize: 12, color: '#DBEAFE', marginTop: 2 },
+    heroStats: {
+      flexDirection: 'row',
+      justifyContent: 'space-between',
+      paddingTop: 10,
+      borderTopWidth: 1,
+      borderTopColor: 'rgba(255,255,255,0.18)',
+      gap: 4,
+    },
+    heroStat: { flex: 1, alignItems: 'center', paddingVertical: 4, borderRadius: 8 },
+    heroStatActive: { backgroundColor: 'rgba(255,255,255,0.2)' },
+    heroStatValue: { fontSize: 15, fontWeight: '800', color: '#FFFFFF' },
+    heroStatLabel: { fontSize: 10, color: '#DBEAFE', marginTop: 1 },
+
     pageHeader: { flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 16 },
     backBtn: {
       width: 34,

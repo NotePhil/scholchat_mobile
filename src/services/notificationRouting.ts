@@ -168,6 +168,7 @@ export const getNotificationTarget = (
 
     case 'ASSIGNMENT_GIVEN':
     case 'EXERCISE_ASSIGNED':
+    case 'EXERCISE_UPDATED':
     case 'NOUVEL_EXERCICE':
       if (entity === 'ASSIGNMENT' || isClassEntity(entity)) {
         // Legacy rows: the class id — the class page (its devoirs) for a learner.

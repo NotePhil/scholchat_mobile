@@ -263,11 +263,24 @@ const ProgrammationCorrections = ({
         ]);
         const parts = Array.isArray(freshParticipations) ? freshParticipations : [];
 
-        const exerciseId = freshProg?.exerciseId;
+        const snapshotIds = new Set<string>();
+        if (freshProg?.exerciseId) snapshotIds.add(freshProg.exerciseId);
+        if (freshProg?.pendingExerciseId) snapshotIds.add(freshProg.pendingExerciseId);
+        parts.forEach((p) => {
+          if (p?.exerciseSnapshotId) snapshotIds.add(p.exerciseSnapshotId);
+        });
         let resolvedQuestions: Question[] = [];
-        if (exerciseId) {
-          resolvedQuestions = await questionService.getByExercise(exerciseId).catch(() => freshProg.questions || []);
-        } else {
+        if (snapshotIds.size > 0) {
+          const lists = await Promise.all(
+            Array.from(snapshotIds).map((exId) => questionService.getByExercise(exId).catch(() => [] as Question[]))
+          );
+          const byId = new Map<string, Question>();
+          lists.flat().forEach((q) => {
+            if (q?.id && !byId.has(q.id)) byId.set(q.id, q);
+          });
+          resolvedQuestions = Array.from(byId.values());
+        }
+        if (resolvedQuestions.length === 0) {
           resolvedQuestions = freshProg?.questions || [];
         }
         if (!Array.isArray(resolvedQuestions)) resolvedQuestions = [];
@@ -405,10 +418,16 @@ const ProgrammationCorrections = ({
   const paginatedStudents = students.slice((studentPage - 1) * STUDENT_PAGE_SIZE, studentPage * STUDENT_PAGE_SIZE);
   const getQuestionPage = (sid: string) => questionPages[sid] || 1;
   const setQuestionPage = (sid: string, page: number) => setQuestionPages((prev) => ({ ...prev, [sid]: page }));
+  const questionsForStudent = (sid: string) => {
+    const snapId = studentMap[sid]?.participation?.exerciseSnapshotId || prog.exerciseId;
+    if (!snapId) return questions;
+    const filtered = questions.filter((q) => !q.exerciseId || q.exerciseId === snapId);
+    return filtered.length > 0 ? filtered : questions;
+  };
   const totalQuestionPages = Math.ceil(questions.length / QUESTION_PAGE_SIZE);
   const paginatedQuestions = (sid: string) => {
     const page = getQuestionPage(sid);
-    return questions.slice((page - 1) * QUESTION_PAGE_SIZE, page * QUESTION_PAGE_SIZE);
+    return questionsForStudent(sid).slice((page - 1) * QUESTION_PAGE_SIZE, page * QUESTION_PAGE_SIZE);
   };
 
   const miniStats: { label: string; value: number; tone: keyof typeof TONES }[] = [

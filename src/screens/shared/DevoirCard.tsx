@@ -22,7 +22,8 @@ export const useDevoirNavigation = (userId: string | null | undefined, learnerNa
     (d: DevoirItem) => {
       const params: ExerciseAttemptParams = {
         exerciseProgrammerId: d.programme.id,
-        exerciseId: d.programme.exerciseId,
+        exerciseId: d.effectiveExerciseId || d.programme.exerciseId,
+        pendingExerciseId: d.programme.pendingExerciseId,
         title: d.programme.nom,
         description: d.programme.description,
         hasParticipation: !!d.participation,
@@ -37,12 +38,13 @@ export const useDevoirNavigation = (userId: string | null | undefined, learnerNa
       if (!userId) return;
       const params: ExerciseResultParams = {
         exerciseProgrammerId: d.programme.id,
-        exerciseId: d.programme.exerciseId,
+        exerciseId: d.effectiveExerciseId || d.programme.exerciseId,
         title: d.programme.nom,
         userId,
         etat: d.etat,
         note: d.participation?.note != null ? String(d.participation.note) : undefined,
         appreciation: d.participation?.appreciation,
+        deadline: d.programme.dateFinExoEffectif,
       };
       navigation.navigate("ExerciseResult", params);
     },
@@ -59,12 +61,23 @@ interface Props {
   learnerName?: string;
   onAttempt: (d: DevoirItem) => void;
   onResult: (d: DevoirItem) => void;
+  onAcceptUpdate?: (d: DevoirItem) => void;
+  acceptingUpdate?: boolean;
   /** Show the class / course line (flat lists). */
   showContext?: boolean;
 }
 
 /** One programmed exercise / homework of a learner: status, deadlines, note, Faire / Voir la copie. */
-const DevoirCard = ({ item: d, readOnly = false, learnerName, onAttempt, onResult, showContext = false }: Props) => {
+const DevoirCard = ({
+  item: d,
+  readOnly = false,
+  learnerName,
+  onAttempt,
+  onResult,
+  onAcceptUpdate,
+  acceptingUpdate = false,
+  showContext = false,
+}: Props) => {
   const colors = useThemeColors();
   const styles = useMemo(() => createStyles(colors), [colors]);
   const { t } = useT();
@@ -86,8 +99,8 @@ const DevoirCard = ({ item: d, readOnly = false, learnerName, onAttempt, onResul
     <TouchableOpacity
       style={[styles.card, { borderColor: c.border }]}
       activeOpacity={0.8}
-      disabled={!d.isSubmitted && (readOnly || d.overdue)}
-      onPress={() => (d.isSubmitted ? onResult(d) : onAttempt(d))}
+      disabled={!d.isSubmitted && !d.overdue && readOnly}
+      onPress={() => (d.isSubmitted || d.overdue ? onResult(d) : onAttempt(d))}
     >
       <View style={[styles.cardBar, { backgroundColor: c.bar }]} />
       <View style={styles.cardTop}>
@@ -152,11 +165,34 @@ const DevoirCard = ({ item: d, readOnly = false, learnerName, onAttempt, onResul
         </View>
       ) : null}
 
+      {d.hasUpdate ? (
+        <View style={styles.updateBox}>
+          <View style={styles.updateRow}>
+            <FontAwesome5 name="sync-alt" size={11} color={colors.primary} />
+            <Text style={styles.updateText}>{t("devoirs.updatedByTeacher")}</Text>
+          </View>
+          {!readOnly && onAcceptUpdate ? (
+            <TouchableOpacity
+              style={[styles.updateBtn, acceptingUpdate && { opacity: 0.6 }]}
+              disabled={acceptingUpdate}
+              onPress={() => onAcceptUpdate(d)}
+            >
+              <FontAwesome5 name="check" size={11} color="#FFFFFF" />
+              <Text style={styles.updateBtnText}>
+                {acceptingUpdate ? t("devoirs.acceptingUpdate") : t("devoirs.acceptUpdate")}
+              </Text>
+            </TouchableOpacity>
+          ) : null}
+        </View>
+      ) : null}
+
       <View style={styles.footer}>
         <Text style={styles.small}>{questionCount > 0 ? t("devoirs.questionCount", { count: questionCount }) : ""}</Text>
         {!d.isSubmitted && d.overdue ? (
-          // Deadline passed: the work can no longer be started or handed in (the server refuses it too).
-          <Text style={[styles.small, { fontStyle: "italic", color: colors.danger }]}>{t("devoirs.deadlinePassed")}</Text>
+          <TouchableOpacity style={styles.actionSuccessGhost} onPress={() => onResult(d)}>
+            <FontAwesome5 name="graduation-cap" size={12} color={colors.successText} />
+            <Text style={styles.actionSuccessGhostText}>{t("devoirs.viewAnswerKey")}</Text>
+          </TouchableOpacity>
         ) : !d.isSubmitted && !readOnly ? (
           <TouchableOpacity style={[styles.action, { backgroundColor: colors.primary }]} onPress={() => onAttempt(d)}>
             <FontAwesome5 name="play-circle" size={12} color="#FFFFFF" />
@@ -244,6 +280,40 @@ const createStyles = (colors: ReturnType<typeof useThemeColors>) =>
       borderColor: colors.primary,
     },
     actionGhostText: { ...typography.captionBold, color: colors.primary },
+    actionSuccessGhost: {
+      flexDirection: "row",
+      alignItems: "center",
+      gap: 6,
+      paddingHorizontal: spacing.md,
+      paddingVertical: 7,
+      borderRadius: radius.sm,
+      borderWidth: 1,
+      borderColor: colors.success,
+      backgroundColor: colors.successLight,
+    },
+    actionSuccessGhostText: { ...typography.captionBold, color: colors.successText },
+    updateBox: {
+      padding: spacing.sm,
+      borderRadius: radius.sm,
+      borderWidth: 1,
+      borderColor: colors.primaryMid,
+      backgroundColor: colors.primaryLight,
+      marginBottom: spacing.sm,
+      gap: spacing.xs,
+    },
+    updateRow: { flexDirection: "row", alignItems: "center", gap: 6 },
+    updateText: { ...typography.captionBold, color: colors.primaryText, flex: 1 },
+    updateBtn: {
+      flexDirection: "row",
+      alignItems: "center",
+      alignSelf: "flex-start",
+      gap: 6,
+      paddingHorizontal: spacing.sm,
+      paddingVertical: 6,
+      borderRadius: radius.sm,
+      backgroundColor: colors.primary,
+    },
+    updateBtnText: { ...typography.captionBold, color: "#FFFFFF" },
   });
 
 export default DevoirCard;
