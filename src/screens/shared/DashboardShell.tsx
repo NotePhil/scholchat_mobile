@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
-import { View, StyleSheet, StatusBar, Text } from "react-native";
+import { AppState, View, StyleSheet, StatusBar, Text } from "react-native";
 import { FontAwesome5 } from "@expo/vector-icons";
 import AppHeader from "./AppHeader";
 import AccountSettingsBody from "./AccountSettingsBody";
@@ -38,7 +38,7 @@ import ParentChildrenBody from "../parent/ParentChildrenBody";
 import ParentClassesBody from "../parent/ParentClassesBody";
 import ParentCoursesBody from "../parent/ParentCoursesBody";
 import ParentExercisesBody from "../parent/ParentExercisesBody";
-import { PARENT_LIMITED_TABS, useParentLimited } from "../../services/parentAccess";
+import { PARENT_LIMITED_TABS, refreshParentAccess, useParentLimited } from "../../services/parentAccess";
 
 // Student
 import StudentClassesBody from "../student/StudentClassesBody";
@@ -268,6 +268,20 @@ const DashboardShell = ({ onLogout }: DashboardShellProps) => {
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [parentLimited]);
+
+  // While the parent is in limited mode ("Accès limité"), re-read the access flag
+  // (GET /utilisateurs/{id} → parentAEnfantValide; true as soon as a class request OR an adult
+  // child's follow request was accepted) on arrival, on every tab change and each time the app
+  // comes back to the foreground — not only from "Mes enfants" or a live notification. The
+  // session leaves limited mode as soon as the server says so (concurrent calls are merged).
+  useEffect(() => {
+    if (!parentLimited) return;
+    refreshParentAccess();
+    const sub = AppState.addEventListener("change", (state) => {
+      if (state === "active") refreshParentAccess();
+    });
+    return () => sub.remove();
+  }, [parentLimited, activeTab]);
 
   // Picks up a tab switch requested from outside this instance (e.g. tapping a
   // message notification on the separate stack-pushed NotificationsScreen).

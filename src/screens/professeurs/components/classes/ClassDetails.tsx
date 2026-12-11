@@ -22,6 +22,7 @@ import {
   activityFeedService,
   classAdminService,
   coursProgrammerService,
+  establishmentService,
   exerciseProgrammerService,
   parentService,
   professorService,
@@ -34,7 +35,7 @@ import { useThemeStore } from "../../../../store/useThemeStore";
 import { useAuthStore } from "../../../../store/useAuthStore";
 import { useUiStore } from "../../../../store/useUiStore";
 import OffreInfoPanel from "../../../../components/common/OffreInfoPanel";
-import { CoursProgramme, ExerciseProgramme, RejectionMotif } from "../../../../types";
+import { CoursProgramme, ExerciseProgramme } from "../../../../types";
 import { parentLinkService, programmeCoursId, programmeCoursTitre } from "../../../../services/api";
 import ClassCoursesTab from "./ClassCoursesTab";
 import ClassStatsTab from "./ClassStatsTab";
@@ -44,6 +45,7 @@ import { computeEventStatus } from "../../../../utils/eventStatus";
 import { TranslationKey, useT, translate } from "../../../../i18n";
 import { getClassActionTexts } from "../../../../hooks/useClassActionConfirm";
 import KeyboardInsetView from "../../../../components/common/KeyboardInsetView";
+import ClassRejectSheet from "../../../../components/common/ClassRejectSheet";
 
 // LinearGradient via expo-linear-gradient (safe fallback to View if unavailable)
 let LinearGradient: any;
@@ -67,7 +69,9 @@ try {
  * on web, so they're omitted here):
  *   1. Hero header — Retour / admin Supprimer, class identity + état + role
  *      badge, action row (Actualiser, Modérateur, Droits, Historique, admin
- *      Approuver/Rejeter, creator self Approuver/Rejeter)
+ *      Approuver/Rejeter, creator self Approuver/Rejeter). "Modérateur" and
+ *      "Droits" are for every class manager: creator / moderator, the
+ *      gestionnaire of the class's établissement and the admin.
  *   2. "Actions rapides" card (non-admin)
  *   3. Scrollable tab bar: Aperçu, Professeurs, Élèves, Parents, Utilisateurs,
  *      Demandes, Cours + Exercices (non-admin), Événements
@@ -727,11 +731,6 @@ const ClassDetails = ({
   const [rejectReqError, setRejectReqError] = useState("");
 
   const [classRejectMode, setClassRejectMode] = useState<"admin" | "self" | null>(null);
-  const [classRejectMotifs, setClassRejectMotifs] = useState<RejectionMotif[]>([]);
-  const [classRejectMotifsLoading, setClassRejectMotifsLoading] = useState(false);
-  const [classRejectCodes, setClassRejectCodes] = useState<string[]>([]);
-  const [classRejectComment, setClassRejectComment] = useState("");
-  const [classRejectError, setClassRejectError] = useState("");
 
   const [historyOpen, setHistoryOpen] = useState(false);
   const [history, setHistory] = useState<Record<string, any>[]>([]);
@@ -752,6 +751,8 @@ const ClassDetails = ({
   const [rightsUser, setRightsUser] = useState<AnyUser | null>(null);
   const [rightsFlags, setRightsFlags] = useState({ peutPublier: true, peutModerer: false });
   const [rightsError, setRightsError] = useState("");
+  /** Sheet opened from a member's "Droits" button: that member only, no search. */
+  const [rightsPreset, setRightsPreset] = useState(false);
 
   // Classe Majeure — add student by email (Élèves tab)
   const [majeurQuery, setMajeurQuery] = useState("");
@@ -799,6 +800,17 @@ const ClassDetails = ({
           full = parents.find((p) => p.id === request.utilisateurId);
           if (full) userType = "PARENT";
         }
+        // Profile of the REQUEST (the requester's active profile, sent by the server), not the global
+        // type of the account: a gestionnaire + élève + professeur account asking as a student is "Élève".
+        const requestType =
+          (request.typeUtilisateur ? String(request.typeUtilisateur).toUpperCase() : null) ||
+          (request.estParent ? "PARENT" : null);
+        if (requestType && requestType !== userType) {
+          const pool = requestType === "PROFESSEUR" ? profs : requestType === "ELEVE" ? students : requestType === "PARENT" ? parents : [];
+          const match = pool.find((x) => x.id === request.utilisateurId);
+          if (match) full = match;
+          userType = requestType;
+        }
         return {
           ...request,
           id: request.id,
@@ -807,14 +819,8 @@ const ClassDetails = ({
           prenom: full?.prenom || request.utilisateurPrenom || "Non disponible",
           email: full?.email || request.utilisateurEmail || "Non disponible",
           telephone: full?.telephone || request.utilisateurTelephone || "Non disponible",
-          // The access-request DTO already carries the requester's type (backend convertToDto:
-          // PARENT for a parent request, else PROFESSEUR/ELEVE/REPETITEUR/UTILISATEUR); the member
-          // pools above are often empty for a professor, so use it before giving up.
-          typeUtilisateur:
-            userType ||
-            (request.typeUtilisateur ? String(request.typeUtilisateur).toUpperCase() : null) ||
-            (request.estParent ? "PARENT" : null) ||
-            "INCONNU",
+          // requestType when the server sent it, else the account type found in the profile pools.
+          typeUtilisateur: userType || "INCONNU",
           dateDemande: request.dateDemande,
           etat: request.etat,
           motifRejet: request.motifRejet,
@@ -859,6 +865,13 @@ const ClassDetails = ({
       (etab && (etab.gestionnaireId === me || etab.gestionnaire?.id === me))
     ) {
       return { canManage: true, canPublish: true };
+    }
+    // Gestionnaire of the class's établissement. The class DTO does not always carry the
+    // établissement's gestionnaire, so the gestionnaire's own établissements are checked too —
+    // without it he only saw "Détails" (no rights, no "Droits" / "Retirer l'accès").
+    if ((role === "gestionnaire" || role === "establishment") && etab?.id) {
+      const mine = await establishmentService.getByGestionnaire(me).catch(() => []);
+      if ((mine || []).some((e) => String(e.id) === String(etab.id))) return { canManage: true, canPublish: true };
     }
     const [mods, rights] = await Promise.all([
       classService.getClassModerators(classId).catch(() => [] as AnyUser[]),
@@ -1088,10 +1101,6 @@ const ClassDetails = ({
   // ── Role helpers (mirror web) ──
 
   const moderatorsWithRights = useMemo(() => usersWithRights.filter((u) => u.peutModerer), [usersWithRights]);
-  const publicationRightsMap = useMemo(
-    () => Object.fromEntries(usersWithRights.map((u) => [u.id, true])) as Record<string, boolean>,
-    [usersWithRights]
-  );
 
   // "isModerator" = class manager (backend isClassManager); publishers only get canPublish.
   const isModerator = perms.canManage;
@@ -1142,6 +1151,11 @@ const ClassDetails = ({
       classDetails.moderator?.id === currentUserId || classDetails.moderatorId === currentUserId || (perms.canManage && !isAdmin);
     const hasPubRight = usersWithRights.some((u) => u.id === currentUserId);
     if (isCreator) return { label: tr("profClasses.details.roleCreator"), tone: "indigo" as Tone };
+    if (isAdmin) return { label: tr("roles.admin"), tone: "gold" as Tone };
+    // Gestionnaire of the class's établissement: manages the class without being its moderator.
+    if (perms.canManage && (role === "gestionnaire" || role === "establishment") && classDetails.moderatorId !== currentUserId) {
+      return { label: tr("roles.gestionnaire"), tone: "cyan" as Tone };
+    }
     if (isMod) return { label: tr("profClasses.details.roleModerator"), tone: "cyan" as Tone };
     if (hasPubRight) return { label: tr("profClasses.details.rolePublication"), tone: "purple" as Tone };
     return { label: tr("profClasses.details.roleMember"), tone: "gray" as Tone };
@@ -1272,56 +1286,27 @@ const ClassDetails = ({
     }
   };
 
-  const openClassReject = async (mode: "admin" | "self") => {
-    setClassRejectMode(mode);
-    setClassRejectCodes([]);
-    setClassRejectComment("");
-    setClassRejectError("");
-    setClassRejectMotifsLoading(true);
-    try {
-      const motifs = await classAdminService.getRejectionMotifs();
-      setClassRejectMotifs(Array.isArray(motifs) ? motifs : []);
-    } catch {
-      setClassRejectMotifs([]);
-    } finally {
-      setClassRejectMotifsLoading(false);
-    }
-  };
+  const openClassReject = (mode: "admin" | "self") => setClassRejectMode(mode);
 
-  const toggleRejectCode = (code: string) => {
-    if (classRejectMode === "admin") {
-      setClassRejectCodes([code]);
-    } else {
-      setClassRejectCodes((prev) => (prev.includes(code) ? prev.filter((c) => c !== code) : [...prev, code]));
-    }
-  };
-
-  const confirmClassReject = async () => {
+  /**
+   * `motif` comes from ClassRejectSheet: the LABEL of the chosen motif (never its code), or
+   * "Autre : <commentaire>". PATCH /classes/{id}/reject?motif= — the server puts it in the
+   * notification sent to the professor. A throw keeps the sheet open with the message inside.
+   */
+  const confirmClassReject = async (motif: string) => {
     if (actionLoading === "admin-reject" || actionLoading === "self-reject") return;
-    if (classRejectCodes.length === 0) {
-      setClassRejectError(
-        classRejectMode === "self" ? "Veuillez sélectionner au moins un motif de rejet" : "Veuillez sélectionner un motif de rejet"
-      );
-      return;
-    }
     const mode = classRejectMode;
     setActionLoading(mode === "admin" ? "admin-reject" : "self-reject");
     try {
-      if (mode === "admin") {
-        // web: classService.rejeterClasse(classId, code) → PATCH /classes/{id}/reject?motif=code
-        await classAdminService.reject(classId, classRejectCodes[0]);
-      } else {
-        // web: rejectionServiceClass.rejectClass(classId, { motifSupplementaire, ... })
-        await classAdminService.rejectWithDetails(classId, classRejectCodes.join(","), classRejectComment.trim());
-      }
-      setClassRejectMode(null);
-      showSuccess(tr("classConfirm.rejectSuccess"));
-      await reloadAfterMutation();
+      await classAdminService.reject(classId, motif);
     } catch (e) {
-      setClassRejectError(errMsg(e, "Erreur lors du rejet de la classe"));
+      throw new Error(errMsg(e, tr("classConfirm.rejectError")));
     } finally {
       setActionLoading(null);
     }
+    setClassRejectMode(null);
+    showSuccess(tr("classConfirm.rejectSuccess"));
+    await reloadAfterMutation();
   };
 
   const openHistory = async () => {
@@ -1423,15 +1408,42 @@ const ClassDetails = ({
 
   // Email search across professors/students/parents (web: handleSearchUserByEmail)
   const searchUsersByEmail = async (query: string): Promise<AnyUser[]> => {
-    const [p, s, pa] = await Promise.all([professorService.getAll(), studentService.getAll(), parentService.getAllSummary()]);
-    const all = [...((p || []) as AnyUser[]), ...((s || []) as AnyUser[]), ...((pa || []) as AnyUser[])];
+    // Each directory is read on its own: a profile that may not list one of them (e.g. the
+    // gestionnaire) still searches the others; the search only fails when none could be read.
+    const res = await Promise.allSettled([professorService.getAll(), studentService.getAll(), parentService.getAllSummary()]);
+    if (res.every((r) => r.status === "rejected")) throw (res[0] as PromiseRejectedResult).reason;
+    const all = res.flatMap((r) => (r.status === "fulfilled" ? ((r.value || []) as AnyUser[]) : []));
     const q = query.toLowerCase();
     return all.filter((u) => u.email && String(u.email).toLowerCase().includes(q));
   };
 
-  // Publication rights modal
+  // ── Effective rights of a member in THIS class ──
+  // Source: GET /acceder/classes/{id}/utilisateurs (`peutPublier` / `peutModerer` per member). The
+  // class creator and its main moderator publish and moderate by role, without a rights row. A
+  // holder of a rights row who is not listed as a member (flags unknown) at least publishes.
+  const rightsRowIds = new Set(usersWithRights.map((u) => u.id));
+  const memberById = (id: string): AnyUser | undefined =>
+    [...users.professeurs, ...users.eleves, ...users.parents, ...users.utilisateurs].find((m) => m.id === id);
+  const isClassOwner = (id?: string) =>
+    !!id &&
+    !!classDetails &&
+    (classDetails.moderatorId === id || classDetails.moderator?.id === id || classDetails.createurId === id);
+  const effectiveRights = (u: AnyUser): { publish: boolean; moderate: boolean; owner: boolean; hasRow: boolean } => {
+    const member = memberById(u.id) ?? u;
+    const hasRow = rightsRowIds.has(u.id);
+    if (isClassOwner(u.id)) return { publish: true, moderate: true, owner: true, hasRow };
+    return {
+      publish: typeof member.peutPublier === "boolean" ? member.peutPublier : hasRow,
+      moderate: typeof member.peutModerer === "boolean" ? member.peutModerer : false,
+      owner: false,
+      hasRow: hasRow || member.peutPublier === true || member.peutModerer === true,
+    };
+  };
+
+  // Publication rights sheet (hero "Droits": search by e-mail; a member's "Droits": that member)
   const closeRights = () => {
     setRightsOpen(false);
+    setRightsPreset(false);
     setRightsQuery("");
     setRightsResults([]);
     setRightsSearched(false);
@@ -1440,9 +1452,27 @@ const ClassDetails = ({
     setRightsError("");
   };
 
+  /** Selects the person whose rights are edited, the two switches pre-filled from the effective rights. */
+  const selectRightsUser = (u: AnyUser) => {
+    const r = effectiveRights(u);
+    setRightsUser(u);
+    // Someone without any right yet: "Publier" proposed by default (the usual grant).
+    setRightsFlags(r.hasRow || r.publish || r.moderate ? { peutPublier: r.publish, peutModerer: r.moderate } : { peutPublier: true, peutModerer: false });
+    setRightsError("");
+  };
+
+  const openMemberRights = (u: AnyUser) => {
+    setRightsQuery("");
+    setRightsResults([]);
+    setRightsSearched(false);
+    setRightsPreset(true);
+    selectRightsUser(u);
+    setRightsOpen(true);
+  };
+
   const searchRights = async () => {
     if (!rightsQuery.trim()) {
-      setRightsError("Veuillez entrer une adresse email");
+      setRightsError(tr("classRights.emailRequired"));
       return;
     }
     setRightsError("");
@@ -1451,66 +1481,77 @@ const ClassDetails = ({
       setRightsResults(await searchUsersByEmail(rightsQuery.trim()));
       setRightsSearched(true);
     } catch {
-      setRightsError("Erreur lors de la recherche d'utilisateurs");
+      setRightsError(tr("classRights.searchError"));
     } finally {
       setRightsSearching(false);
     }
   };
 
-  const assignRights = async () => {
+  /**
+   * Saves "Publier" and "Modérer" independently: PUT /droits-publication/{user}/{classe} when the
+   * member already has a rights row, POST when he has none, DELETE when both are off — so
+   * "modérer" alone can be removed while "publier" is kept.
+   */
+  const saveRights = async () => {
     if (!rightsUser) {
-      setRightsError("Veuillez sélectionner un utilisateur");
+      setRightsError(tr("classRights.selectUser"));
       return;
     }
+    const before = effectiveRights(rightsUser);
     setActionLoading("assignPublicationRights");
     try {
-      await publicationRightsService.assign(rightsUser.id, classId, rightsFlags.peutPublier, rightsFlags.peutModerer);
+      const outcome = await publicationRightsService.save(
+        rightsUser.id,
+        classId,
+        rightsFlags.peutPublier,
+        rightsFlags.peutModerer,
+        before.hasRow
+      );
+      const name = fullName(rightsUser) || rightsUser.email || "";
       closeRights();
-      showSuccess("Droits de publication assignés avec succès");
+      showSuccess(
+        outcome === "removed" || outcome === "unchanged"
+          ? tr("classRights.removed", { name })
+          : tr("classRights.saved", { name })
+      );
       await reloadAfterMutation();
     } catch (e) {
-      setRightsError(errMsg(e, "Erreur lors de l'assignation des droits de publication"));
+      setRightsError(errMsg(e, tr("classRights.saveError")));
     } finally {
       setActionLoading(null);
     }
   };
 
-  // Per-professor publication right switch (web: handleTogglePublicationRights)
-  const togglePublicationRight = async (prof: AnyUser, grant: boolean) => {
-    setActionLoading(`toggle-${prof.id}`);
-    try {
-      if (grant) {
-        await publicationRightsService.assign(prof.id, classId, true, false);
-        showSuccess(`Droit de publication accordé à ${fullName(prof)}`);
-      } else {
-        await publicationRightsService.remove(prof.id, classId);
-        showSuccess(`Droit de publication retiré à ${fullName(prof)}`);
-      }
-      const rights = ((await publicationRightsService.getUsersForClass(classId).catch(() => usersWithRights)) || []) as AnyUser[];
-      setUsersWithRights(rights);
-    } catch (e) {
-      showError(errMsg(e, "Erreur lors de la mise à jour des droits de publication"));
-    } finally {
-      setActionLoading(null);
-    }
-  };
-
-  const askRemoveAccess = (u: AnyUser) =>
+  // "Retirer l'accès": DELETE /acceder/{user}/{classe} also deletes the member's publication
+  // rights. The dialog stays open with the server's message on failure; on success the member
+  // leaves the lists right away, then members AND rights are re-read.
+  const askRemoveAccess = (u: AnyUser) => {
+    setConfirmError("");
     setConfirm({
-      title: "Retirer l'accès de cet utilisateur ?",
-      message: `Cette action retirera l'accès de ${fullName(u) || "l'utilisateur"} à cette classe.`,
-      okLabel: "Oui",
+      title: tr("classRights.removeAccessTitle"),
+      message: tr("classRights.removeAccessMessage", { name: fullName(u) || tr("classRights.thisUser") }),
+      okLabel: tr("classRights.removeAccessOk"),
       danger: true,
+      keepOpenOnError: true,
       onOk: async () => {
         try {
           await accederService.removeAccess(u.id, classId);
-          showSuccess("Accès retiré avec succès");
-          await reloadAfterMutation();
-        } catch {
-          showError("Erreur lors du retrait de l'accès");
+        } catch (e) {
+          throw new Error(errMsg(e, tr("classRights.removeAccessError")));
         }
+        setUsers((prev) => ({
+          ...prev,
+          professeurs: prev.professeurs.filter((m) => m.id !== u.id),
+          eleves: prev.eleves.filter((m) => m.id !== u.id),
+          parents: prev.parents.filter((m) => m.id !== u.id),
+          utilisateurs: prev.utilisateurs.filter((m) => m.id !== u.id),
+        }));
+        setUsersWithRights((prev) => prev.filter((m) => m.id !== u.id));
+        return tr("classRights.removeAccessDone");
       },
+      after: reloadAfterMutation,
     });
+  };
 
   const askDeleteUser = (u: AnyUser, type: UserCategory) =>
     setConfirm({
@@ -1535,8 +1576,8 @@ const ClassDetails = ({
             showSuccess("Utilisateur supprimé de la classe avec succès");
           }
           await reloadAfterMutation();
-        } catch {
-          showError("Erreur lors de la suppression de l'utilisateur");
+        } catch (e) {
+          showError(errMsg(e, "Erreur lors de la suppression de l'utilisateur"));
         }
       },
     });
@@ -1634,6 +1675,8 @@ const ClassDetails = ({
         utilisateurId: u.id,
         classeId: classId,
         codeActivation: classDetails?.codeActivation,
+        // Added by a manager: the member joins as a student, whatever the manager's own profile.
+        profil: "ELEVE",
       });
       // demanderAcces doesn't surface the request id on mobile → web's fallback path
       const reqs = ((await accederService.getRequestsForClass(classId)) || []) as AnyUser[];
@@ -1805,7 +1848,15 @@ const ClassDetails = ({
           />
         ) : null}
         {isModerator ? (
-          <HeroButton icon="shield-alt" label="Droits" onPress={() => setRightsOpen(true)} disabled={etat === "EN_ATTENTE_APPROBATION"} />
+          <HeroButton
+            icon="shield-alt"
+            label={tr("classRights.button")}
+            onPress={() => {
+              setRightsPreset(false);
+              setRightsOpen(true);
+            }}
+            disabled={etat === "EN_ATTENTE_APPROBATION"}
+          />
         ) : null}
         <HeroButton icon="history" label="Historique" onPress={openHistory} loading={actionLoading === "history"} />
         {isAdmin && isPending ? (
@@ -2021,6 +2072,18 @@ const ClassDetails = ({
     );
   };
 
+  /** "Peut publier" / "Peut modérer", or "Lecture seule" when neither. */
+  const renderRightsChips = (u: AnyUser) => {
+    const r = effectiveRights(u);
+    return (
+      <View style={styles.rightsChips}>
+        {r.publish ? <Tag tone="green" icon="bullhorn" label={tr("classRights.canPublish")} /> : null}
+        {r.moderate ? <Tag tone="indigo" icon="shield-alt" label={tr("classRights.canModerate")} /> : null}
+        {!r.publish && !r.moderate ? <Tag tone="gray" icon="eye" label={tr("classRights.readOnly")} /> : null}
+      </View>
+    );
+  };
+
   const renderUserCard = (u: AnyUser, type: ListType) => {
     const isSelf = !!currentUserId && u.id === currentUserId;
     const typeTone: Record<ListType, string[]> = {
@@ -2099,20 +2162,16 @@ const ClassDetails = ({
           ) : null}
         </View>
 
+        {/* Effective rights in THIS class, for every class manager (creator / moderator, gestionnaire, admin). */}
         {type === "professeurs" && isModerator ? (
-          <View style={styles.switchRow}>
-            <View style={{ flex: 1 }}>
-              <Text style={styles.switchLabel}>Droit de publication</Text>
-              {isSelf ? <Text style={styles.switchHint}>Vous ne pouvez pas modifier vos propres droits de publication</Text> : null}
-            </View>
-            {actionLoading === `toggle-${u.id}` ? <ActivityIndicator size="small" color="#4F46E5" /> : null}
-            <Switch
-              value={!!publicationRightsMap[u.id]}
-              disabled={isSelf || actionLoading === `toggle-${u.id}`}
-              onValueChange={(v) => togglePublicationRight(u, v)}
-              trackColor={{ false: colors.border, true: "#818CF8" }}
-              thumbColor={publicationRightsMap[u.id] ? "#4F46E5" : "#F8FAFC"}
-            />
+          <View style={styles.rightsRow}>
+            <Text style={styles.rightsLabel}>{tr("classRights.inClass")}</Text>
+            {renderRightsChips(u)}
+            {isClassOwner(u.id) ? (
+              <Text style={styles.switchHint}>{tr("classRights.ownerHint")}</Text>
+            ) : isSelf ? (
+              <Text style={styles.switchHint}>{tr("classRights.selfHint")}</Text>
+            ) : null}
           </View>
         ) : null}
 
@@ -2152,6 +2211,18 @@ const ClassDetails = ({
             ) : null
           ) : (
             <>
+              {type === "professeurs" && isModerator && !isSelf && !isClassOwner(u.id) ? (
+                <TouchableOpacity
+                  style={[styles.actBtn, styles.actIndigo, etat === "EN_ATTENTE_APPROBATION" && { opacity: 0.45 }]}
+                  onPress={() => openMemberRights(u)}
+                  disabled={etat === "EN_ATTENTE_APPROBATION"}
+                  accessibilityRole="button"
+                  accessibilityLabel={tr("classRights.manageFor", { name: fullName(u) || tr("classRights.thisUser") })}
+                >
+                  <FontAwesome5 name="shield-alt" size={11} color={isDark ? "#A5B4FC" : "#4F46E5"} />
+                  <Text style={[styles.actText, { color: isDark ? "#A5B4FC" : "#4F46E5" }]}>{tr("classRights.button")}</Text>
+                </TouchableOpacity>
+              ) : null}
               {isModerator && !isSelf ? (
                 <TouchableOpacity style={[styles.actBtn, styles.actDanger]} onPress={() => askRemoveAccess(u)}>
                   <FontAwesome5 name="user-times" size={11} color="#DC2626" />
@@ -2537,14 +2608,18 @@ const ClassDetails = ({
   const renderProfileSheet = () => {
     const u = profileUser;
     const t = u ? String(u.typeUtilisateur || u.type || u.role || "").toUpperCase() : "";
+    // Role INSIDE the class (profile of the access / of the request), not the account's global type.
     const typeLabel =
       t === "PROFESSEUR" || t === "PROFESSOR"
         ? "Professeur"
-        : t === "ELEVE" || t === "ÉLÈVE"
+        : t === "ELEVE" || t === "ÉLÈVE" || t === "STUDENT"
           ? "Élève"
           : t === "PARENT"
             ? "Parent"
-            : "Utilisateur";
+            : t === "REPETITEUR"
+              ? "Répétiteur"
+              : "Utilisateur";
+    const isRequest = !!u?.dateDemande;
     return (
       <BottomSheet visible={!!u} onClose={() => setProfileUser(null)} title="Détails de l'utilisateur">
         {u ? (
@@ -2563,7 +2638,16 @@ const ClassDetails = ({
                 </View>
               </View>
             </View>
+            {/* Effective rights in this class — visible to every class manager, also in the details. */}
+            {isModerator && !isRequest ? (
+              <View style={styles.profileRights}>
+                <Text style={styles.rightsLabel}>{tr("classRights.inClass")}</Text>
+                {renderRightsChips(u)}
+                {isClassOwner(u.id) ? <Text style={styles.switchHint}>{tr("classRights.ownerHint")}</Text> : null}
+              </View>
+            ) : null}
             <View style={styles.profileBody}>
+              <InfoRow label={tr("classRights.roleInClass")}>{typeLabel}</InfoRow>
               <InfoRow label="Email">{u.email || "—"}</InfoRow>
               <InfoRow label="Téléphone">{u.telephone || "—"}</InfoRow>
               {u.niveau ? <InfoRow label="Niveau">{u.niveau}</InfoRow> : null}
@@ -2657,72 +2741,111 @@ const ClassDetails = ({
     </BottomSheet>
   );
 
-  const CheckRow = ({ checked, label, onPress }: { checked: boolean; label: string; onPress: () => void }) => (
-    <TouchableOpacity style={styles.checkRow} onPress={onPress} activeOpacity={0.8}>
-      <View style={[styles.checkbox, checked && styles.checkboxOn]}>{checked ? <FontAwesome5 name="check" size={10} color="#FFFFFF" /> : null}</View>
-      <Text style={styles.checkLabel}>{label}</Text>
-    </TouchableOpacity>
+  const renderRightSwitch = (key: "peutPublier" | "peutModerer", icon: string, title: string, sub: string, busy: boolean) => (
+    <View style={styles.rightSwitchRow}>
+      <View style={[styles.rightSwitchIcon, { backgroundColor: tone(key === "peutPublier" ? "green" : "indigo").bg }]}>
+        <FontAwesome5 name={icon as any} size={13} color={tone(key === "peutPublier" ? "green" : "indigo").fg} />
+      </View>
+      <View style={{ flex: 1, minWidth: 0 }}>
+        <Text style={styles.switchLabel}>{title}</Text>
+        <Text style={styles.switchHint}>{sub}</Text>
+      </View>
+      <Switch
+        value={rightsFlags[key]}
+        disabled={busy}
+        onValueChange={(v) => {
+          setRightsFlags((f) => ({ ...f, [key]: v }));
+          if (rightsError) setRightsError("");
+        }}
+        trackColor={{ false: colors.border, true: "#818CF8" }}
+        thumbColor={rightsFlags[key] ? "#4F46E5" : "#F8FAFC"}
+        accessibilityLabel={title}
+      />
+    </View>
   );
 
-  const renderRightsSheet = () => (
-    <BottomSheet visible={rightsOpen} onClose={closeRights} title="Gérer les droits de publication">
-      <ScrollView style={{ maxHeight: 520 }} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
-        <Text style={styles.fieldLabel}>Rechercher un utilisateur par nom ou email :</Text>
-        {renderSearchBox(rightsQuery, setRightsQuery, searchRights, "Email de l'utilisateur", rightsSearching)}
-        {rightsError ? <Text style={styles.inlineError}>{rightsError}</Text> : null}
-        {rightsSearched && rightsResults.length === 0 ? <Text style={styles.mutedText}>Aucun utilisateur trouvé</Text> : null}
-        {rightsResults.length > 0 ? <Text style={[styles.fieldLabel, { marginTop: 10 }]}>Résultats de la recherche :</Text> : null}
-        {rightsResults.map((u) => {
-          const sel = rightsUser?.id === u.id;
-          return (
-            <TouchableOpacity key={u.id} style={[styles.resultRow, sel && styles.resultRowSelected]} onPress={() => setRightsUser(u)} activeOpacity={0.8}>
-              <View style={{ flex: 1, minWidth: 0 }}>
-                <Text style={styles.userName} numberOfLines={1}>
-                  {`${u.nom || ""} ${u.prenom || ""}`.trim()}
-                </Text>
-                <Text style={styles.userSub} numberOfLines={1}>
-                  {u.email}
-                </Text>
-                <Text style={styles.userSub}>Type : {u.type || u.typeUtilisateur || "Utilisateur"}</Text>
+  const renderRightsSheet = () => {
+    const busy = actionLoading === "assignPublicationRights";
+    const before = rightsUser ? effectiveRights(rightsUser) : null;
+    const bothOff = !rightsFlags.peutPublier && !rightsFlags.peutModerer;
+    return (
+      <BottomSheet visible={rightsOpen} onClose={() => !busy && closeRights()} title={tr("classRights.sheetTitle")}>
+        <ScrollView style={{ maxHeight: 540 }} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
+          {!rightsPreset ? (
+            <>
+              <Text style={styles.fieldLabel}>{tr("classRights.searchLabel")}</Text>
+              {renderSearchBox(rightsQuery, setRightsQuery, searchRights, tr("classRights.searchPlaceholder"), rightsSearching)}
+              {rightsError && !rightsUser ? <Text style={styles.inlineError}>{rightsError}</Text> : null}
+              {rightsSearched && rightsResults.length === 0 ? <Text style={[styles.mutedText, { marginTop: 8 }]}>{tr("classRights.noResult")}</Text> : null}
+              {rightsResults.length > 0 ? <Text style={[styles.fieldLabel, { marginTop: 10 }]}>{tr("classRights.results")}</Text> : null}
+              {rightsResults.map((u) => {
+                const sel = rightsUser?.id === u.id;
+                return (
+                  <TouchableOpacity key={u.id} style={[styles.resultRow, sel && styles.resultRowSelected]} onPress={() => selectRightsUser(u)} activeOpacity={0.8}>
+                    <View style={{ flex: 1, minWidth: 0 }}>
+                      <Text style={styles.userName} numberOfLines={1}>
+                        {fullName(u) || "—"}
+                      </Text>
+                      <Text style={styles.userSub} numberOfLines={1}>
+                        {u.email}
+                      </Text>
+                    </View>
+                    <Text style={[styles.linkText, { color: sel ? colors.textLight : "#4F46E5" }]}>
+                      {sel ? tr("classRights.selected") : tr("common.select")}
+                    </Text>
+                  </TouchableOpacity>
+                );
+              })}
+            </>
+          ) : null}
+
+          {rightsUser && before ? (
+            <View style={rightsPreset ? styles.rightsBox : styles.selectedBox}>
+              <View style={styles.modRow}>
+                <LinearGradient colors={gradients.brand} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.avatar}>
+                  <Text style={styles.avatarText}>{initials(rightsUser)}</Text>
+                </LinearGradient>
+                <View style={{ flex: 1, minWidth: 0 }}>
+                  <Text style={styles.userName} numberOfLines={1}>
+                    {fullName(rightsUser) || "—"}
+                  </Text>
+                  {rightsUser.email ? (
+                    <Text style={styles.userSub} numberOfLines={1}>
+                      {rightsUser.email}
+                    </Text>
+                  ) : null}
+                </View>
               </View>
-              <Text style={[styles.linkText, { color: sel ? colors.textLight : "#4F46E5" }]}>{sel ? "Sélectionné" : "Sélectionner"}</Text>
-            </TouchableOpacity>
-          );
-        })}
-        {rightsUser ? (
-          <View style={styles.selectedBox}>
-            <Text style={styles.userName}>
-              Droits à assigner à {rightsUser.nom} {rightsUser.prenom} :
-            </Text>
-            <CheckRow
-              checked={rightsFlags.peutPublier}
-              label="Peut publier"
-              onPress={() => setRightsFlags((f) => ({ ...f, peutPublier: !f.peutPublier }))}
-            />
-            <CheckRow
-              checked={rightsFlags.peutModerer}
-              label="Peut modérer"
-              onPress={() => setRightsFlags((f) => ({ ...f, peutModerer: !f.peutModerer }))}
-            />
-            <View style={styles.sheetFooter}>
-              <TouchableOpacity
-                style={styles.cancelBtn}
-                onPress={() => {
-                  setRightsUser(null);
-                  setRightsQuery("");
-                  setRightsResults([]);
-                  setRightsSearched(false);
-                }}
-              >
-                <Text style={styles.cancelText}>Annuler la sélection</Text>
-              </TouchableOpacity>
-              <PrimaryBtn label="Assigner les droits" icon="shield-alt" onPress={assignRights} loading={actionLoading === "assignPublicationRights"} />
+              <View style={styles.rightsCurrent}>
+                <Text style={styles.rightsLabel}>{tr("classRights.current")}</Text>
+                {renderRightsChips(rightsUser)}
+              </View>
+              {before.owner ? <Text style={styles.switchHint}>{tr("classRights.ownerHint")}</Text> : null}
+
+              <Text style={[styles.fieldLabel, { marginTop: 12, marginBottom: 2 }]}>{tr("classRights.editTitle")}</Text>
+              {renderRightSwitch("peutPublier", "bullhorn", tr("classRights.publish"), tr("classRights.publishSub"), busy)}
+              {renderRightSwitch("peutModerer", "shield-alt", tr("classRights.moderate"), tr("classRights.moderateSub"), busy)}
+
+              {bothOff ? (
+                <View style={styles.rightsWarn}>
+                  <FontAwesome5 name="info-circle" size={12} color={tone("orange").fg} />
+                  <Text style={[styles.rightsWarnText, { color: tone("orange").fg }]}>{tr("classRights.bothOff")}</Text>
+                </View>
+              ) : null}
+              {rightsError ? <Text style={styles.inlineError}>{rightsError}</Text> : null}
+
+              <View style={styles.sheetFooter}>
+                <TouchableOpacity style={styles.cancelBtn} onPress={closeRights} disabled={busy}>
+                  <Text style={styles.cancelText}>{tr("classConfirm.cancel")}</Text>
+                </TouchableOpacity>
+                <PrimaryBtn label={tr("common.save")} icon="save" onPress={saveRights} loading={busy} />
+              </View>
             </View>
-          </View>
-        ) : null}
-      </ScrollView>
-    </BottomSheet>
-  );
+          ) : null}
+        </ScrollView>
+      </BottomSheet>
+    );
+  };
 
   const renderHistorySheet = () => (
     <BottomSheet visible={historyOpen} onClose={() => setHistoryOpen(false)} title="Historique d'activation">
@@ -2787,93 +2910,16 @@ const ClassDetails = ({
     </Dialog>
   );
 
+  // Admin / gestionnaire rejection and the creator's own rejection share one sheet: motif LABELS
+  // only (never the code), plus "Autre" with a mandatory comment.
   const renderClassRejectDialog = () => (
-    <Dialog
+    <ClassRejectSheet
       visible={!!classRejectMode}
-      onClose={() => setClassRejectMode(null)}
-      title={classRejectMode === "self" ? "Confirmer le rejet de la classe" : tr("classConfirm.rejectTitle")}
-      subtitle={classDetails.nom}
-      icon="times"
-      footer={
-        <>
-          <TouchableOpacity
-            style={styles.cancelBtn}
-            onPress={() => setClassRejectMode(null)}
-            disabled={actionLoading === "admin-reject" || actionLoading === "self-reject"}
-          >
-            <Text style={styles.cancelText}>{tr("classConfirm.cancel")}</Text>
-          </TouchableOpacity>
-          <PrimaryBtn
-            label={tr("classConfirm.confirm")}
-            icon="times"
-            onPress={confirmClassReject}
-            disabled={classRejectCodes.length === 0}
-            loading={actionLoading === "admin-reject" || actionLoading === "self-reject"}
-            gradient={["#EF4444", "#DC2626"]}
-          />
-        </>
-      }
-    >
-      <Text style={styles.confirmText}>
-        {classRejectMode === "self"
-          ? "Êtes-vous sûr de vouloir rejeter cette classe ?"
-          : getClassActionTexts("reject", classDetails?.nom || selectedClass?.name, tr).message}
-      </Text>
-      <Text style={styles.fieldLabel}>
-        {classRejectMode === "self" ? "Motifs de rejet" : "Motif de rejet"} <Text style={{ color: "#EF4444" }}>*</Text>
-      </Text>
-      {classRejectMotifsLoading ? (
-        <View style={styles.inlineLoading}>
-          <ActivityIndicator size="small" color={colors.textMuted} />
-          <Text style={styles.mutedText}>Chargement des motifs...</Text>
-        </View>
-      ) : classRejectMotifs.length === 0 ? (
-        <Text style={[styles.mutedText, { fontStyle: "italic" }]}>Aucun motif disponible.</Text>
-      ) : (
-        classRejectMotifs.map((m) => {
-          const code = m.code || m.id;
-          const sel = classRejectCodes.includes(code);
-          const t = tone("red");
-          return (
-            <TouchableOpacity
-              key={m.id}
-              style={[styles.motifRow, sel && { borderColor: t.fg, backgroundColor: t.bg }]}
-              onPress={() => {
-                toggleRejectCode(code);
-                if (classRejectError) setClassRejectError("");
-              }}
-              activeOpacity={0.8}
-            >
-              <View style={[classRejectMode === "self" ? styles.checkbox : styles.radio, sel && styles.checkboxDanger]}>
-                {sel ? (
-                  classRejectMode === "self" ? (
-                    <FontAwesome5 name="check" size={9} color="#FFFFFF" />
-                  ) : (
-                    <View style={styles.radioDot} />
-                  )
-                ) : null}
-              </View>
-              <View style={{ flex: 1, minWidth: 0 }}>
-                <Text style={styles.motifCode}>{m.code}</Text>
-                {m.descriptif ? <Text style={styles.userSub}>{m.descriptif}</Text> : null}
-              </View>
-            </TouchableOpacity>
-          );
-        })
-      )}
-      <Text style={[styles.fieldLabel, { marginTop: 12 }]}>
-        Commentaire supplémentaire <Text style={{ color: colors.textLight, fontWeight: "400" }}>(optionnel)</Text>
-      </Text>
-      <TextInput
-        style={[styles.input, styles.textarea]}
-        multiline
-        value={classRejectComment}
-        onChangeText={setClassRejectComment}
-        placeholder={classRejectMode === "self" ? "Détails supplémentaires (optionnel)" : "Précisez si nécessaire..."}
-        placeholderTextColor={colors.textLight}
-      />
-      {classRejectError ? <Text style={styles.inlineError}>{classRejectError}</Text> : null}
-    </Dialog>
+      title={tr("classConfirm.rejectTitle")}
+      description={getClassActionTexts("reject", classDetails?.nom || selectedClass?.name, tr).message}
+      onCancel={() => setClassRejectMode(null)}
+      onSubmit={confirmClassReject}
+    />
   );
 
   const renderConfirmDialog = () => (
@@ -3107,6 +3153,39 @@ const createStyles = (c: ReturnType<typeof useThemeColors>, isDark: boolean) => 
     userSub: { fontSize: 12, color: c.textMuted, marginTop: 1 },
     userGrid: { marginTop: 8, paddingTop: 6, borderTopWidth: 1, borderTopColor: c.border },
     switchRow: { flexDirection: "row", alignItems: "center", gap: 8, marginTop: 6, paddingTop: 8, borderTopWidth: 1, borderTopColor: c.border },
+    // Effective rights (chips) on a member card / in the details / in the rights sheet
+    rightsRow: { marginTop: 6, paddingTop: 8, borderTopWidth: 1, borderTopColor: c.border, gap: 6 },
+    rightsLabel: { fontSize: 11, fontWeight: "800", color: c.textMuted, letterSpacing: 0.4, textTransform: "uppercase" },
+    rightsChips: { flexDirection: "row", flexWrap: "wrap", gap: 6 },
+    rightsCurrent: { marginTop: 12, gap: 6 },
+    rightsBox: { gap: 4 },
+    rightSwitchRow: {
+      flexDirection: "row",
+      alignItems: "center",
+      gap: 10,
+      borderWidth: 1,
+      borderColor: c.border,
+      borderRadius: 12,
+      backgroundColor: cardAlt,
+      paddingHorizontal: 12,
+      paddingVertical: 10,
+      marginTop: 8,
+    },
+    rightSwitchIcon: { width: 32, height: 32, borderRadius: 10, alignItems: "center", justifyContent: "center" },
+    rightsWarn: {
+      flexDirection: "row",
+      alignItems: "flex-start",
+      gap: 8,
+      marginTop: 10,
+      padding: 10,
+      borderRadius: 10,
+      backgroundColor: isDark ? "rgba(245,158,11,0.15)" : "#FFFBEB",
+      borderWidth: 1,
+      borderColor: isDark ? "rgba(245,158,11,0.35)" : "#FDE68A",
+    },
+    rightsWarnText: { flex: 1, fontSize: 12, lineHeight: 17 },
+    profileRights: { paddingTop: 12, gap: 6 },
+    actIndigo: { backgroundColor: isDark ? "rgba(99,102,241,0.18)" : "#EEF2FF", borderColor: isDark ? "rgba(99,102,241,0.4)" : "#C7D2FE" },
     switchLabel: { fontSize: 13, fontWeight: "600", color: c.text },
     switchHint: { fontSize: 11, color: c.textLight, marginTop: 2 },
     userActions: { flexDirection: "row", flexWrap: "wrap", gap: 8, marginTop: 10 },
@@ -3188,16 +3267,6 @@ const createStyles = (c: ReturnType<typeof useThemeColors>, isDark: boolean) => 
     retryText: { color: "#FFFFFF", fontSize: 13, fontWeight: "700" },
     heroSkel: { backgroundColor: "rgba(255,255,255,0.28)" },
     heroLoadingRow: { flexDirection: "row", alignItems: "center", gap: 8, marginTop: 14 },
-
-    checkRow: { flexDirection: "row", alignItems: "center", gap: 10, paddingVertical: 8 },
-    checkbox: { width: 18, height: 18, borderRadius: 5, borderWidth: 1.5, borderColor: c.grayMid, alignItems: "center", justifyContent: "center" },
-    checkboxOn: { backgroundColor: "#4F46E5", borderColor: "#4F46E5" },
-    checkboxDanger: { backgroundColor: "#DC2626", borderColor: "#DC2626" },
-    radio: { width: 18, height: 18, borderRadius: 9, borderWidth: 1.5, borderColor: c.grayMid, alignItems: "center", justifyContent: "center" },
-    radioDot: { width: 7, height: 7, borderRadius: 4, backgroundColor: "#FFFFFF" },
-    checkLabel: { fontSize: 14, color: c.text },
-    motifRow: { flexDirection: "row", alignItems: "flex-start", gap: 10, borderWidth: 1, borderColor: c.border, borderRadius: 12, padding: 10, marginBottom: 8 },
-    motifCode: { fontSize: 12, fontWeight: "700", color: c.text },
 
     // History
     historyItem: { paddingVertical: 12, borderBottomWidth: 1, borderBottomColor: c.border },

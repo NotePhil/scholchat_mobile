@@ -418,7 +418,7 @@ const LearnerCoursePage = ({
   useEffect(() => navigation.addListener("focus", () => load(true)), [navigation, load]);
 
   const sorted = [...sessions].sort((a, b) => serverDateMs(a.dateCoursPrevue, 0) - serverDateMs(b.dateCoursPrevue, 0));
-  const todo = items.filter((d) => !d.isSubmitted).length;
+  const todo = items.filter((d) => !d.isSubmitted && !d.noQuestions).length;
 
   return (
     <View style={{ gap: spacing.md }}>

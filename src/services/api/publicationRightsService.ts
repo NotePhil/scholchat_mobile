@@ -74,6 +74,40 @@ export const publicationRightsService = {
     }
   },
 
+  /**
+   * Saves the two rights of a member independently ("Publier" / "Modérer"): PUT when the member
+   * already has a rights row, POST when he has none, DELETE when both are switched off — so
+   * "modérer" can be removed while "publier" is kept. `hasRow` is what the screen believes; when it
+   * is stale (row created / removed meanwhile) the other verb is tried, and the first server
+   * message is the one reported.
+   */
+  save: async (
+    userId: string,
+    classId: string,
+    canPublish: boolean,
+    canModerate: boolean,
+    hasRow: boolean
+  ): Promise<'updated' | 'created' | 'removed' | 'unchanged'> => {
+    if (!canPublish && !canModerate) {
+      if (!hasRow) return 'unchanged';
+      await publicationRightsService.remove(userId, classId);
+      return 'removed';
+    }
+    const update = () => publicationRightsService.update(userId, classId, canPublish, canModerate);
+    const create = () => publicationRightsService.assign(userId, classId, canPublish, canModerate);
+    try {
+      await (hasRow ? update() : create());
+      return hasRow ? 'updated' : 'created';
+    } catch (first) {
+      try {
+        await (hasRow ? create() : update());
+        return hasRow ? 'created' : 'updated';
+      } catch {
+        throw first;
+      }
+    }
+  },
+
   getUsersForClass: async (classId: string): Promise<ClassUser[]> => {
     try {
       const { data } = await apiClient.get<ClassUser[]>(`/droits-publication/classes/${classId}/utilisateurs`);

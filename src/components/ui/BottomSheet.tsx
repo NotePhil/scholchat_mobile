@@ -3,6 +3,7 @@ import { KeyboardAvoidingView, Modal, Platform, StyleSheet, Text, TouchableOpaci
 import { FontAwesome5 } from '@expo/vector-icons';
 import { radius, shadow, spacing, typography, useThemeColors } from '../../styles/theme';
 import { useT } from '../../i18n';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import KeyboardInsetView from '../common/KeyboardInsetView';
 
 interface BottomSheetProps {
@@ -21,6 +22,9 @@ const BottomSheet = ({ visible, onClose, title, children }: BottomSheetProps) =>
   const colors = useThemeColors();
   const styles = useMemo(() => createStyles(colors), [colors]);
   const { t } = useT();
+  // Edge-to-edge: the sheet runs under the system navigation bar, so its last row (action buttons)
+  // needs the bar's height plus a visible gap, not a fixed padding.
+  const insets = useSafeAreaInsets();
   return (
     <Modal visible={visible} animationType="slide" transparent onRequestClose={onClose}>
       {/* RN Modal = separate window: pad by the keyboard height on Android (edge-to-edge). */}
@@ -30,7 +34,7 @@ const BottomSheet = ({ visible, onClose, title, children }: BottomSheetProps) =>
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}
       >
         <TouchableOpacity style={styles.backdrop} activeOpacity={1} onPress={onClose} accessible={false} />
-        <View style={styles.sheet}>
+        <View style={[styles.sheet, { paddingBottom: Math.max(40, insets.bottom + 20) }]}>
           <View style={styles.handle} />
           {title ? (
             <View style={styles.header}>

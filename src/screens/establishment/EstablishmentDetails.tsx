@@ -16,7 +16,8 @@ import DocumentPreview from "../../components/common/DocumentPreview";
 import CreateEstablishmentSheet from "../admin/components/CreateEstablishmentSheet";
 import CreateClassSheet from "../admin/components/CreateClassSheet";
 import ClassDetails from "../professeurs/components/classes/ClassDetails";
-import PromptSheet from "../../components/common/PromptSheet";
+import ClassRejectSheet from "../../components/common/ClassRejectSheet";
+import EstablishmentOptions from "../../components/common/EstablishmentOptions";
 import { UIClass, enrichClassForDetails } from "../professeurs/components/classes/DashboardClassesBody";
 import { colors, radius, shadow, spacing, typography, useThemeColors } from "../../styles/theme";
 import { classAdminService, establishmentService, professorService } from "../../services/api";
@@ -182,16 +183,14 @@ const EstablishmentDetails = ({ establishmentId, onBack }: EstablishmentDetailsP
     setRejectingClass(cls);
   };
 
+  // `motif` = label of the chosen motif, or "Autre : <commentaire>" (ClassRejectSheet). A failure
+  // is thrown back to the sheet, which stays open with the server's message.
   const handleConfirmRejectClass = async (motif: string) => {
     if (!rejectingClass) return;
-    try {
-      await classAdminService.reject(rejectingClass.id, motif);
-      setRejectingClass(null);
-      Alert.alert(t("classConfirm.successTitle"), t("classConfirm.rejectSuccess"));
-      load(true);
-    } catch (err) {
-      Alert.alert(t("common.error"), err instanceof Error ? err.message : t("classConfirm.rejectError"));
-    }
+    await classAdminService.reject(rejectingClass.id, motif);
+    setRejectingClass(null);
+    Alert.alert(t("classConfirm.successTitle"), t("classConfirm.rejectSuccess"));
+    load(true);
   };
 
   const handleToggleClassState = async (cls: ClassEntity) => {
@@ -390,6 +389,11 @@ const EstablishmentDetails = ({ establishmentId, onBack }: EstablishmentDetailsP
           ) : null}
         </View>
 
+        {/* Configuration options, read-only: visible here without opening "Modifier". */}
+        <View style={styles.card}>
+          <EstablishmentOptions establishment={establishment} />
+        </View>
+
         {/* Gestionnaire Card */}
         {gestionnaire ? (
           <View style={styles.card}>
@@ -586,10 +590,8 @@ const EstablishmentDetails = ({ establishmentId, onBack }: EstablishmentDetailsP
             <Text style={styles.sectionTitle}>Paramètres du système</Text>
             <View style={styles.switchRow}>
               <View style={{ flex: 1, paddingRight: spacing.md }}>
-                <Text style={styles.switchLabel}>Notifier par e-mail</Text>
-                <Text style={styles.switchSub}>
-                  Envoyer un email automatique lors de la création d'une nouvelle classe.
-                </Text>
+                <Text style={styles.switchLabel}>{t("establishmentOptions.validation")}</Text>
+                <Text style={styles.switchSub}>{t("establishmentOptions.validationHint")}</Text>
               </View>
               <Switch
                 value={optionEnvoiMail}
@@ -600,10 +602,8 @@ const EstablishmentDetails = ({ establishmentId, onBack }: EstablishmentDetailsP
 
             <View style={styles.switchRow}>
               <View style={{ flex: 1, paddingRight: spacing.md }}>
-                <Text style={styles.switchLabel}>Token général d'établissement</Text>
-                <Text style={styles.switchSub}>
-                  Exiger le code unique de l'établissement pour la création de classes.
-                </Text>
+                <Text style={styles.switchLabel}>{t("establishmentOptions.uniqueCode")}</Text>
+                <Text style={styles.switchSub}>{t("establishmentOptions.uniqueCodeHint")}</Text>
               </View>
               <Switch
                 value={optionTokenGeneral}
@@ -659,15 +659,10 @@ const EstablishmentDetails = ({ establishmentId, onBack }: EstablishmentDetailsP
         lockEstablishment
       />
 
-      <PromptSheet
+      <ClassRejectSheet
         visible={!!rejectingClass}
         title={t("classConfirm.rejectTitle")}
         description={rejectingClass ? getClassActionTexts("reject", rejectingClass.nom, t).message : undefined}
-        message={t("classConfirm.reasonLabel")}
-        placeholder={t("classConfirm.reasonPlaceholder")}
-        submitLabel={t("classConfirm.confirm")}
-        cancelLabel={t("classConfirm.cancel")}
-        destructive
         onCancel={() => setRejectingClass(null)}
         onSubmit={handleConfirmRejectClass}
       />

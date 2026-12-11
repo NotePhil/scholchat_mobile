@@ -5,7 +5,7 @@ import { Badge, BottomSheet, Button, EmptyState, Input, LoadingSpinner } from ".
 import { colors, spacing, typography, useThemeColors, shadow } from "../../styles/theme";
 import { classAdminService, establishmentService } from "../../services/api";
 import { classService } from "../../services/classService";
-import PromptSheet from "../../components/common/PromptSheet";
+import ClassRejectSheet from "../../components/common/ClassRejectSheet";
 import ClassDetails from "../professeurs/components/classes/ClassDetails";
 import { UIClass, enrichClassForDetails } from "../professeurs/components/classes/DashboardClassesBody";
 import { ClassEntity, Etablissement } from "../../types";
@@ -127,16 +127,14 @@ const EstablishmentClassesBody = ({ autoCreate }: EstablishmentClassesBodyProps)
     });
   };
 
+  // `motif` = label of the chosen motif, or "Autre : <commentaire>" (ClassRejectSheet). A failure
+  // is thrown back to the sheet, which stays open with the server's message.
   const handleConfirmReject = async (motif: string) => {
     if (!rejectingClass) return;
-    try {
-      await classAdminService.reject(rejectingClass.id, motif);
-      setRejectingClass(null);
-      Alert.alert(t("classConfirm.successTitle"), t("classConfirm.rejectSuccess"));
-      load();
-    } catch (err) {
-      Alert.alert(t("common.error"), err instanceof Error ? err.message : t("classConfirm.rejectError"));
-    }
+    await classAdminService.reject(rejectingClass.id, motif);
+    setRejectingClass(null);
+    Alert.alert(t("classConfirm.successTitle"), t("classConfirm.rejectSuccess"));
+    load();
   };
 
   const handleDelete = (cls: ClassEntity) => {
@@ -250,15 +248,10 @@ const EstablishmentClassesBody = ({ autoCreate }: EstablishmentClassesBodyProps)
         creatorId={user?.userId}
       />
 
-      <PromptSheet
+      <ClassRejectSheet
         visible={!!rejectingClass}
         title={t("classConfirm.rejectTitle")}
         description={rejectingClass ? getClassActionTexts("reject", rejectingClass.nom, t).message : undefined}
-        message={t("classConfirm.reasonLabel")}
-        placeholder={t("classConfirm.reasonPlaceholder")}
-        submitLabel={t("classConfirm.confirm")}
-        cancelLabel={t("classConfirm.cancel")}
-        destructive
         onCancel={() => setRejectingClass(null)}
         onSubmit={handleConfirmReject}
       />

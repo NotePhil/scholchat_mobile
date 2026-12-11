@@ -8,6 +8,7 @@ import { establishmentService, offerService } from "../../../services/api";
 import { Etablissement, Offre } from "../../../types";
 import EstablishmentDetails from "../../establishment/EstablishmentDetails";
 import { CreateEstablishmentSheet } from "./CreateEstablishmentSheet";
+import EstablishmentOptions from "../../../components/common/EstablishmentOptions";
 import { formatDureeJours, joursEnMinutes, minutesEnJoursSaisie } from "../../../utils/offreDuree";
 
 import { translate } from "../../../i18n";
@@ -155,12 +156,8 @@ const AdminSchoolsBody = ({ initialSegment = "etablissements", autoCreate }: Adm
                     </View>
 
                     {/* Feature badges */}
-                    {(e.optionEnvoiMailNewClasse || e.optionTokenGeneral) && (
-                      <View style={styles.estBadgeRow}>
-                        {e.optionEnvoiMailNewClasse ? <Badge label="Email Classes" tone="success" /> : null}
-                        {e.optionTokenGeneral ? <Badge label="Code Unique" tone="info" /> : null}
-                      </View>
-                    )}
+                    {/* Configuration options, enabled or not — readable without opening "Modifier". */}
+                    <EstablishmentOptions establishment={e} variant="chips" style={styles.estOptions} />
 
                     {/* Actions */}
                     <View style={styles.estActions}>
@@ -504,7 +501,7 @@ const createStyles = (colors: ReturnType<typeof useThemeColors>) => StyleSheet.c
   estInfoGrid: { flexDirection: "row", flexWrap: "wrap", gap: 6, marginBottom: 8 },
   infoPill: { flexDirection: "row", alignItems: "center", gap: 4, backgroundColor: colors.primaryLight, borderRadius: radius.full, paddingHorizontal: 8, paddingVertical: 4 },
   infoPillText: { fontSize: 10, fontWeight: "600", color: colors.primary, maxWidth: 130 },
-  estBadgeRow: { flexDirection: "row", flexWrap: "wrap", gap: 6, marginBottom: 8 },
+  estOptions: { marginBottom: 10, paddingTop: 8, borderTopWidth: 1, borderTopColor: colors.border },
   estActions: { flexDirection: "row", flexWrap: "wrap", gap: 6, paddingTop: 10, borderTopWidth: 1, borderTopColor: colors.borderLight },
   actionChip: { flexDirection: "row", alignItems: "center", gap: 4, paddingHorizontal: 10, paddingVertical: 5, borderRadius: radius.full, borderWidth: 1 },
   actionChipText: { fontSize: 11, fontWeight: "700" },

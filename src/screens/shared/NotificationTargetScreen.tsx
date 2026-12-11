@@ -8,7 +8,7 @@ import { exerciseProgrammerService, parentService, participationService } from "
 import { useAuthStore } from "../../store/useAuthStore";
 import { useSelectedChildStore } from "../../store/useSelectedChildStore";
 import { useUiStore } from "../../store/useUiStore";
-import { ExerciseAttemptParams, ExerciseResultParams, isSubmittedEtat } from "../../utils/devoirs";
+import { ExerciseAttemptParams, ExerciseResultParams, hasNoQuestions, isSubmittedEtat } from "../../utils/devoirs";
 import { serverDateMs } from "../../utils/dates";
 import type { ExerciseProgramme, Participation, StudentProfile } from "../../types";
 import type { NotificationTargetParams } from "../../services/notificationNavigation";
@@ -101,9 +101,10 @@ const NotificationTargetScreen = () => {
       if (!mountedRef.current || !learnerId) return;
 
       const etat = participation?.etatSoumission;
+      const paper = hasNoQuestions(programme);
       const effectiveExerciseId = participation?.exerciseSnapshotId || programme.exerciseId;
       const deadlinePassed =
-        !!programme.dateFinExoEffectif && serverDateMs(programme.dateFinExoEffectif, NaN) < Date.now();
+        !paper && !!programme.dateFinExoEffectif && serverDateMs(programme.dateFinExoEffectif, NaN) < Date.now();
       if (result || isSubmittedEtat(etat) || deadlinePassed) {
         const resultParams: ExerciseResultParams = {
           exerciseProgrammerId,
@@ -114,6 +115,8 @@ const NotificationTargetScreen = () => {
           note: participation?.note,
           appreciation: participation?.appreciation,
           deadline: programme.dateFinExoEffectif,
+          // Paper evaluation marked directly by the teacher: the copy page shows the note only.
+          noQuestions: paper,
         };
         navigation.replace("ExerciseResult", resultParams);
         return;

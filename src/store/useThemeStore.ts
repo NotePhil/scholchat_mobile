@@ -12,16 +12,19 @@ interface ThemeState {
 
 const STORAGE_KEY = 'app_theme_mode';
 
-/** Mirrors useLanguageStore.ts's shape exactly (zustand + AsyncStorage, load/set/toggle). */
+/**
+ * The app ALWAYS starts in light mode (same as the web app, whose theme is not persisted either).
+ * Dark mode is a choice made for the current session with the header toggle; it is neither read
+ * from the phone's own dark-mode setting nor restored at the next launch.
+ */
 export const useThemeStore = create<ThemeState>((set, get) => ({
   mode: 'light',
 
   loadMode: async () => {
+    // Called on app start: nothing to restore. Drop the choice older versions used to save,
+    // otherwise an app that was once switched to dark would keep starting dark.
     try {
-      const saved = await AsyncStorage.getItem(STORAGE_KEY);
-      // Light by default; dark only once the user picks it in the app
-      // (the phone's own dark-mode setting is intentionally not followed).
-      set({ mode: saved === 'dark' ? 'dark' : 'light' });
+      await AsyncStorage.removeItem(STORAGE_KEY);
     } catch {
       // best-effort
     }
@@ -29,11 +32,6 @@ export const useThemeStore = create<ThemeState>((set, get) => ({
 
   setMode: async (mode: ThemeMode) => {
     set({ mode });
-    try {
-      await AsyncStorage.setItem(STORAGE_KEY, mode);
-    } catch {
-      // best-effort
-    }
   },
 
   toggleMode: async () => {

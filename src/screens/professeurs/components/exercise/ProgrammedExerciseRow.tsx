@@ -7,6 +7,7 @@ import { fmtNote } from "../../../../services/api";
 import type { ExerciceStat } from "../../../../services/api";
 import { ExerciseProgramme } from "../../../../types";
 import { formatDateTime, serverDateMs } from "../../../../utils/dates";
+import { hasNoQuestions } from "../../../../utils/devoirs";
 import { useT } from "../../../../i18n";
 
 const fmt = (d?: string | null) =>
@@ -22,7 +23,11 @@ interface Props {
   context?: string;
 }
 
-/** Professor view of one programmed exercise: deadline, rendus/attendus, à corriger, moyenne (min–max), link to corrections. */
+/**
+ * Professor view of one programmed exercise: deadline, rendus/attendus, à corriger, moyenne (min–max),
+ * link to corrections. The link is always offered: without any copy to read (paper evaluation,
+ * exercise without questions) it opens "Saisie directe des notes".
+ */
 const ProgrammedExerciseRow = ({ programme: ep, stat, statLoading, onCorrect, context }: Props) => {
   const colors = useThemeColors();
   const styles = useMemo(() => createStyles(colors), [colors]);
@@ -32,6 +37,10 @@ const ProgrammedExerciseRow = ({ programme: ep, stat, statLoading, onCorrect, co
   const past = !!due && serverDateMs(due, NaN) < Date.now();
   const ratio = stat && stat.attendus > 0 ? stat.rendus / stat.attendus : null;
   const toCorrect = stat?.enAttenteCorrection ?? 0;
+  /** No online question: evaluation done on paper, marked directly by the teacher. */
+  const paper = hasNoQuestions(ep);
+  const hasCopies = toCorrect > 0 || (stat?.rendus ?? 0) > 0;
+  const directEntry = paper || (!isDevoir && !hasCopies);
 
   return (
     <View style={styles.row}>
@@ -57,6 +66,12 @@ const ProgrammedExerciseRow = ({ programme: ep, stat, statLoading, onCorrect, co
               {past ? t("learning.prof.closedOn", { date: fmt(due) }) : t("learning.prof.dueOn", { date: fmt(due) })}
             </Text>
           </View>
+          {paper ? (
+            <View style={styles.paperTag}>
+              <FontAwesome5 name="pen-alt" size={9} color={colors.primaryText} />
+              <Text style={styles.paperTagText}>{t("directGrading.paperTag")}</Text>
+            </View>
+          ) : null}
         </View>
         {toCorrect > 0 ? (
           <View style={styles.toCorrect}>
@@ -85,11 +100,15 @@ const ProgrammedExerciseRow = ({ programme: ep, stat, statLoading, onCorrect, co
         </View>
       ) : null}
 
-      {onCorrect && (isDevoir || toCorrect > 0 || (stat?.rendus ?? 0) > 0) ? (
+      {onCorrect ? (
         <TouchableOpacity style={[styles.correctBtn, toCorrect > 0 && { backgroundColor: colors.purple }]} onPress={onCorrect} activeOpacity={0.85}>
-          <FontAwesome5 name="clipboard-check" size={12} color={toCorrect > 0 ? "#FFFFFF" : colors.purple} />
+          <FontAwesome5
+            name={toCorrect === 0 && directEntry ? "pen-alt" : "clipboard-check"}
+            size={12}
+            color={toCorrect > 0 ? "#FFFFFF" : colors.purple}
+          />
           <Text style={[styles.correctText, toCorrect > 0 && styles.correctTextOn]}>
-            {toCorrect > 0 ? t("learning.prof.correct") : t("learning.prof.viewCopies")}
+            {toCorrect > 0 ? t("learning.prof.correct") : directEntry ? t("directGrading.enterMarks") : t("learning.prof.viewCopies")}
           </Text>
         </TouchableOpacity>
       ) : null}
@@ -115,6 +134,18 @@ const createStyles = (colors: ReturnType<typeof useThemeColors>) =>
     metaRow: { flexDirection: "row", alignItems: "center", flexWrap: "wrap", gap: 6, marginTop: 2 },
     typeTag: { ...typography.captionBold },
     meta: { ...typography.caption, color: colors.textMuted },
+    paperTag: {
+      flexDirection: "row",
+      alignItems: "center",
+      alignSelf: "flex-start",
+      gap: 4,
+      marginTop: 4,
+      paddingHorizontal: 8,
+      paddingVertical: 2,
+      borderRadius: radius.full,
+      backgroundColor: colors.primaryLight,
+    },
+    paperTagText: { ...typography.tiny, color: colors.primaryText },
     inline: { flexDirection: "row", alignItems: "center", gap: 6 },
     metric: { ...typography.captionBold, color: colors.text },
     toCorrect: { paddingHorizontal: 8, paddingVertical: 3, borderRadius: radius.full, backgroundColor: colors.warning },

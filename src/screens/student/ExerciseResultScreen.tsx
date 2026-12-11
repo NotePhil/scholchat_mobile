@@ -3,7 +3,7 @@ import { ActivityIndicator, RefreshControl, ScrollView, StyleSheet, Text, Toucha
 import { useNavigation, useRoute } from "@react-navigation/native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { FontAwesome5 } from "@expo/vector-icons";
-import { Badge, EmptyState } from "../../components/ui";
+import { Badge } from "../../components/ui";
 import { radius, spacing, typography, useThemeColors, shadow } from "../../styles/theme";
 import { exerciseProgrammerService, participationService, questionService, reponseService } from "../../services/api";
 import { Participation, Question, Reponse } from "../../types";
@@ -22,6 +22,7 @@ import {
   questionMedias,
 } from "../../utils/devoirs";
 import QuestionMediaList from "../shared/QuestionMediaList";
+import PaperExamNotice from "../shared/PaperExamNotice";
 
 /**
  * Read-only copy of a submitted devoir (student's own, or the parent's
@@ -29,6 +30,8 @@ import QuestionMediaList from "../shared/QuestionMediaList";
  * card, plus each question with the submitted answer and — once the teacher
  * has corrected it — the per-question verdict, score and comment. Nothing is
  * editable here (grading is teacher-only; parents never answer).
+ * An evaluation without any question (paper, marked directly by the teacher)
+ * shows "Évaluation notée par votre professeur" with the note and appreciation.
  */
 const ExerciseResultScreen = () => {
   const colors = useThemeColors();
@@ -105,6 +108,8 @@ const ExerciseResultScreen = () => {
   const correctCount = questions.filter((q) => answers[q.id]?.estCorrecte === true).length;
 
   const choiceText = (q: Question, raw?: string) => (raw ? answerDisplayText(q, raw) : raw);
+  // Paper evaluation: no question once loaded (or already known from the list while loading failed).
+  const paper = !loading && questions.length === 0 && (!error || params.noQuestions === true);
 
   return (
     <View style={[styles.container, { paddingTop: insets.top }]}>
@@ -142,7 +147,9 @@ const ExerciseResultScreen = () => {
             </TouchableOpacity>
           ) : null}
 
-          {graded && (note || appreciation || hasScores) ? (
+          {paper ? (
+            <PaperExamNotice graded={graded} note={note} appreciation={appreciation} style={{ marginBottom: spacing.md }} />
+          ) : graded && (note || appreciation || hasScores) ? (
             <View style={styles.gradeBox}>
               {note ? (
                 <View style={styles.gradeRow}>
@@ -174,9 +181,8 @@ const ExerciseResultScreen = () => {
               </Text>
             </View>
           ) : null}
-          {submittedAt ? <Text style={[styles.muted, styles.submittedAt]}>{t("devoirs.result.submittedOn", { date: formatDate(submittedAt, { day: "2-digit", month: "short", year: "numeric" }) })}</Text> : null}
+          {submittedAt && !paper ? <Text style={[styles.muted, styles.submittedAt]}>{t("devoirs.result.submittedOn", { date: formatDate(submittedAt, { day: "2-digit", month: "short", year: "numeric" }) })}</Text> : null}
 
-          {questions.length === 0 && !error ? <EmptyState icon="file-alt" title={t("devoirs.attempt.noQuestions")} /> : null}
 
           {questions.map((q, i) => {
             const r = answers[q.id];
